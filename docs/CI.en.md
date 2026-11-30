@@ -17,6 +17,8 @@ CI writes the build-time login settings to `images/settings.scm`. A password ent
 
 `channels.scm` pins Guix and Midnight. CI caches the Guix profile, the kernel, and system store closures separately. Guix recalculates store paths and can reuse matching items from an older cached closure.
 
+Both image workflows publish [`sheng-kernel-closure`](kernel-update.en.md) with the signed kernel archive and its build metadata.
+
 ## Scheduled updates
 
 `Update dependencies` runs on Fridays at 10:23 Beijing time (02:23 UTC). It also supports manual dispatch. Guix and the board kernel are proposed in separate PRs. Guix channel authentication remains enabled, and the main and minimal-example pins are updated together. Kernel updates require a newer `sheng-X.Y.Z` upstream default branch with a matching kernel version. Midnight, U-Boot, firmware, and board tools are updated as needed.

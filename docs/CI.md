@@ -10,6 +10,7 @@ CI 将登录账号、密码哈希、自动登录和外设开关写入临时 `ima
 
 | 产物 | 内容 |
 | --- | --- |
+| `sheng-kernel-closure` | 签名内核闭包、输出路径、构建提交、频道锁定、公钥和校验和。见[内核闭包导入](kernel-update.md) |
 | `sheng-single-closures` / `sheng-dual-closures` | 系统路径、签名系统及 Guix profile 归档、公钥、校验和 |
 | `sheng-single-images` / `sheng-dual-images` | 手动镜像构建的开机镜像与 sparse rootfs |
 | `sheng-*-system-build-diagnostics` | 系统闭包失败时的诊断日志 |

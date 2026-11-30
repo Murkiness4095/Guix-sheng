@@ -23,23 +23,40 @@ runs:
       shell: bash
       run: |
         kernel=$("$GUIX" build -L . -e '(@ (packages kernel) linux-sheng)')
-        echo "kernel=$kernel" >> "$GITHUB_OUTPUT"
+        printf 'kernel<<KERNEL_OUTPUTS\n%s\nKERNEL_OUTPUTS\n' "$kernel" >> "$GITHUB_OUTPUT"
     - name: Export the kernel store closure
-      id: export
-      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-      continue-on-error: true
       shell: bash
       env:
         KERNEL: ${{ steps.build.outputs.kernel }}
       run: |
-        set -o pipefail
+        set -euo pipefail
         cache="$RUNNER_TEMP/sheng-kernel"
         mkdir -p "$cache"
+        mapfile -t outputs <<< "$KERNEL"
+        for path in "${outputs[@]}"; do
+          [[ "$path" == /gnu/store/* && -e "$path" ]]
+        done
         sudo test -f /etc/guix/signing-key.sec || sudo "$GUIX" archive --generate-key
         sudo cat /etc/guix/signing-key.pub > "$cache/signing.pub"
-        sudo "$GUIX" archive --export -r "$KERNEL" | zstd -T0 -o "$cache/kernel.nar.zst"
+        sudo "$GUIX" archive --export -r "${outputs[@]}" | zstd -f -T0 -o "$cache/kernel.nar.zst"
+        printf '%s\n' "${outputs[@]}" > "$cache/kernel-outputs.txt"
+        git rev-parse HEAD > "$cache/revision.txt"
+        cp channels.scm "$cache/channels.scm"
+        (cd "$cache" && sha256sum kernel.nar.zst signing.pub kernel-outputs.txt revision.txt channels.scm > SHA256SUMS)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: sheng-kernel-closure
+        path: |
+          ${{ runner.temp }}/sheng-kernel/kernel.nar.zst
+          ${{ runner.temp }}/sheng-kernel/signing.pub
+          ${{ runner.temp }}/sheng-kernel/kernel-outputs.txt
+          ${{ runner.temp }}/sheng-kernel/revision.txt
+          ${{ runner.temp }}/sheng-kernel/channels.scm
+          ${{ runner.temp }}/sheng-kernel/SHA256SUMS
+        if-no-files-found: error
+        retention-days: 30
     - uses: actions/cache/save@v4
-      if: steps.export.outcome == 'success'
+      if: steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
       continue-on-error: true
       with:
         path: ${{ runner.temp }}/sheng-kernel
