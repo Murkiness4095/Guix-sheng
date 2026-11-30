@@ -23,7 +23,8 @@ Guix 频道保留签名认证，根目录与最小示例的固定提交一起更
 Midnight、U-Boot、固件和板级工具按需审查。
 
 每个更新 PR 创建或刷新后，工作流主动派发候选分支的 `build-single`，
-输入 `image=tty` 和 `auto_login=false`。合并前核对同一轮的配对镜像，
-记录 CI 链接与产物状态，实机检查是否出现 `login:` 并能登录。
+输入 `image=tty` 和 `auto_login=false`。构建成功且同一轮包含 `sheng-boot.img` 和
+`single-tty.sparse.img` 时，自动 squash 合并仍指向已验证提交的更新 PR。
+构建失败时保留 PR 供手动排查。实机 `login:` 验收结果单独记入交接记录。
 涉及板级配置或补丁差异时同步更新 `debian-alignment.md`。
 此工作流需要仓库允许 GitHub Actions 创建 PR。
