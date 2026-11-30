@@ -2,6 +2,8 @@
 
 已有 Guix 系统可以导入 CI 的签名闭包原地更新。保留现有数据和世代时，应选择与当前根分区匹配的闭包。刷写 sparse rootfs 会覆盖目标 ext4，连同其中的 `/var/guix`、系统世代和用户数据。
 
+用个人配置重配且只需跳过内核编译时，可先[导入独立内核闭包](kernel-update.md)。
+
 ## 导入闭包
 
 从同一次 CI 下载 `sheng-single-closures` 或 `sheng-dual-closures`。以下用 `single-niri` 举例。使用前核对 CI 和签名公钥的来源。

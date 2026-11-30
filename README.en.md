@@ -1,6 +1,8 @@
 # Guix-sheng
 
-[简体中文](README.md)
+English · [简体中文](./README.md)
+
+[English documentation index](docs/index.en.md)
 
 Guix-sheng ports GNU Guix System to the Xiaomi Pad 6S Pro 12.4 (sheng). It uses a [pinned board kernel](packages/kernel.scm), U-Boot, and extlinux. The port follows the board implementation in [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng) and uses [debian-sheng](https://github.com/ianchb/debian-sheng) to fill gaps and cross-check device support.
 
@@ -10,7 +12,7 @@ Single-system TTY boot and automatic login have been verified on hardware. A sig
 | --- | --- |
 | First installation and boot chain | [Project documentation](docs/README.md), [single-system installation](docs/boot-chain.md) |
 | Keep an existing Android or NixOS installation | [Dual-boot guide](docs/dual-boot.md) |
-| Update an existing installation or roll back | [Offline updates and rollback](docs/offline-updates.md) |
+| Update an existing installation or roll back | [Offline updates and rollback](docs/offline-updates.md), [kernel closure](docs/kernel-update.en.md) |
 | Write a custom system configuration | [Minimal example](examples/minimal/README.md) |
 | Build, debug, or maintain the port | [English CI guide](docs/CI.en.md), [development guide](docs/DEVELOPMENT.md), [maintainer handover](docs/HANDOVER.md) |
 | Review upstream differences and outstanding tests | [Upstream alignment](docs/debian-alignment.md), [TODO](TODO.md) |
