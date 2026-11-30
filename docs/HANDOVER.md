@@ -79,4 +79,6 @@ https://github.com/Murkiness4095/Guix-sheng/actions/runs/45039183456 在 Evaluat
 - 每周五 10:23（北京时间）分别检查 Guix 主频道和 sheng 内核。手动首跑 [#46374191047](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374191047) 的频道查询遇到 Codeberg Git HTTP 504，改用 Codeberg 分支 API 查询，保留 CI 的 Guix 频道认证。
 - 修复后的手动运行 [#46374386566](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374386566) 两项均通过，创建或刷新候选 PR，并派发单系统 TTY 构建，关闭自动登录。
 - [Guix PR #2](https://github.com/Murkiness4095/Guix-sheng/pull/2) 固定 Guix `6e68e654d3c1b1d34e5b38da3a01ef53a813b7a4`。镜像 [#46374424601](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374424601) 仍在运行，尚无产物。
-- [内核 PR #1](https://github.com/Murkiness4095/Guix-sheng/pull/1) 固定上游默认分支 `sheng-7.3.6` 的 `dad79b2aad08bfda4c18be5e1252d493ca58c5f7`，现有 Guix 源码补丁脚本已在候选源码上验证。镜像 [#46374517623](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374517623) 仍在运行，尚无产物。实机手动登录待验收。
+- [内核 PR #1](https://github.com/Murkiness4095/Guix-sheng/pull/1) 固定上游默认分支 `sheng-7.3.6` 的 `dad79b2aad08bfda4c18be5e1252d493ca58c5f7`，现有 Guix 源码补丁脚本已在候选源码上验证。镜像 [#46374517623](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374517623) 构建通过，已核对配对镜像，实机手动登录待验收。
+
+同日启用 CI 成功自动合并。对已完成的内核 TTY 构建手动运行[合并检查 #46383206014](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46383206014)，确认 `sheng-boot.img` 和 `single-tty.sparse.img` 均在同一轮归档内，并将 [内核 PR #1](https://github.com/Murkiness4095/Guix-sheng/pull/1) squash 合并至 `main`。后续更新构建完成会自动触发同一检查。
