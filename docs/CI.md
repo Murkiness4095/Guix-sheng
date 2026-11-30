@@ -24,32 +24,16 @@ Guix 频道保留签名认证，根目录与最小示例的固定提交一起更
 内核只在上游默认分支切到更高版本的 `sheng-X.Y.Z` 时更新，继续用 Guix 配方构建。
 Midnight、U-Boot、固件和板级工具按需审查。
 
-每个更新 PR 创建或刷新后，工作流主动派发候选分支的 `build-single`，
-输入 `image=tty` 和 `auto_login=false`。构建成功且同一轮包含 `sheng-boot.img` 和
-`single-tty.sparse.img` 时，自动合并流程会检查 PR 仍指向已验证的提交，且该提交包含当前 `main`。
-同一时间只处理一个自动合并。候选落后时更新 PR 分支并重新派发 TTY 构建，
-候选在新基线上通过后才 squash 合并。
-构建失败时保留 PR 供手动排查。实机 `login:` 验收结果单独记入交接记录。
-PR 列表通过 `sheng/dependency-build` 显示构建状态，并链接到对应的 Actions 运行。
-涉及板级配置或补丁差异时同步更新 `debian-alignment.md`。
-此工作流需要仓库允许 GitHub Actions 创建 PR。
+更新工作流使用独立的 **Guix-sheng Dependency Updates** App 开 PR 并启用 GitHub squash 自动合并。
+仓库配置 `SHENG_UPDATE_APP_CLIENT_ID` 和 Actions Secret `SHENG_UPDATE_APP_PRIVATE_KEY`。
+App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 
-### 切换 GitHub 原生自动合并
+`main` 的[分支规则](https://github.com/Murkiness4095/Guix-sheng/rules/28387141)
+要求候选基于最新 `main`，且通过 `Single-system ARM64` 和 `build-dual` 的 `images` 检查。
+单系统依赖 PR 构建会关闭自动登录，确认并上传非空的 `sheng-boot.img` 和
+`single-tty.sparse.img`。双系统 PR 构建验证配置并导出更新闭包。
+可刷双系统镜像由手动运行 `build-dual` 并选择 `image=tty` 生成。
 
-依赖更新 PR 的 `Single-system ARM64` 检查会关闭自动登录，构建单系统 TTY，
-确认两个镜像文件均非空并上传。此检查在每个 PR 都会报告，便于配置为必需检查。
-
-1. 将更新 App 安装到 Guix-sheng，授权 Contents 和 Pull requests 写入。
-   设置仓库变量 `SHENG_UPDATE_APP_CLIENT_ID` 和 Actions secret
-   `SHENG_UPDATE_APP_PRIVATE_KEY`。
-2. 等旧流程创建的更新 PR 处理完毕。启用仓库 Allow auto-merge，
-   对 `main` 启用 Ruleset，把 GitHub Actions 的 `Single-system ARM64`
-   设为必需检查，并开启 Require branches to be up to date before merging。
-   这条规则也适用于普通 PR。
-3. 设置仓库变量 `SHENG_NATIVE_AUTO_MERGE=true`。
-   手动运行 `Update dependencies`，有新版本时核对 App PR 的原生检查和配对镜像。
-   `main` 更新后，工作流用同一个 App 同步落后的自动更新分支并触发新的 PR CI。
-
-启用原生模式前，现有派发、状态回写和合并流程继续处理更新。
-迁移逻辑参考 nixos-sheng 的 `update-dependencies.yml`，文件 Git 对象
-`43f025405a564908c931f426a5465b8fe81660ff`。
+`main` 更新时，工作流会同步落后的自动更新 PR 并触发新一轮 PR CI。
+构建失败时保留 PR，从第一处失败排查。实机 `login:` 结果单独记入交接记录。
+涉及板级配置或补丁差异时同步更新 [debian-alignment.md](debian-alignment.md)。

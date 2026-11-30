@@ -21,17 +21,13 @@ CI writes the build-time login settings to `images/settings.scm`. A password ent
 
 `Update dependencies` runs on Fridays at 10:23 Beijing time (02:23 UTC). It also supports manual dispatch. Guix and the board kernel are proposed in separate PRs. Guix channel authentication remains enabled, and the main and minimal-example pins are updated together. Kernel updates require a newer `sheng-X.Y.Z` upstream default branch with a matching kernel version. Midnight, U-Boot, firmware, and board tools are updated as needed.
 
-The current workflow dispatches a single-system TTY build. The PR status `sheng/dependency-build` links to that run. The merge workflow checks the tested commit and paired images, then refreshes and rebuilds a candidate if it is behind `main`. A failed build leaves the PR open. Successful CI establishes image readiness. Record real-device login separately in the [handover](HANDOVER.md).
-
 ## Native GitHub auto-merge
 
-The migration uses a dedicated GitHub App with write access to Contents and Pull requests for Guix-sheng. The repository supplies `SHENG_UPDATE_APP_CLIENT_ID` as an Actions variable and `SHENG_UPDATE_APP_PRIVATE_KEY` as an Actions secret.
+The dedicated **Guix-sheng Dependency Updates** App opens PRs and enables GitHub squash auto-merge. It has Contents and Pull requests write access for Guix-sheng. The repository supplies `SHENG_UPDATE_APP_CLIENT_ID` as an Actions variable and `SHENG_UPDATE_APP_PRIVATE_KEY` as an Actions secret.
 
-1. Let the old dependency PR finish before switching.
-2. Enable **Allow auto-merge**. Configure a ruleset on `main` that requires the GitHub Actions check **Single-system ARM64** and requires branches to be up to date. This rule also applies to regular PRs.
-3. Set `SHENG_NATIVE_AUTO_MERGE=true`. Run **Update dependencies** when a newer pin is available. Confirm that the App's PR runs the native check, uploads both TTY images, and merges after passing on the latest base.
+The [main branch ruleset](https://github.com/Murkiness4095/Guix-sheng/rules/28387141) requires an up-to-date branch and both ARM64 checks. **Single-system ARM64** disables automatic login for dependency PRs, verifies both TTY images are nonempty, and uploads them. The `images` check from `build-dual` validates dual-system configuration and exports an update closure. To build a flashable dual-system image, dispatch `build-dual` with `image=tty`.
 
-On a dependency PR, **Single-system ARM64** verifies that both image files are nonempty and uploads them from the build runner. A push to `main` refreshes outdated open PRs with auto-merge enabled. The App's branch update triggers another PR build. The existing dispatch and status-reporting flow continues until native mode is enabled.
+A push to `main` refreshes outdated dependency PRs with auto-merge enabled and triggers fresh PR checks. A failed build leaves the PR open. Record real-device login separately in the [handover](HANDOVER.md).
 
 ## Troubleshooting
 

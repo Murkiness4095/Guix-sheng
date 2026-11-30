@@ -85,5 +85,8 @@ https://github.com/Murkiness4095/Guix-sheng/actions/runs/45039183456 在 Evaluat
 
 独立的 Guix-sheng Dependency Updates App 已安装，授权范围只有 Guix-sheng。
 仓库已配置 Client ID 和私钥 Secret，已验证能签发仅访问此仓库的令牌。
-Allow auto-merge 已打开，严格必需检查与 `SHENG_NATIVE_AUTO_MERGE` 尚未启用。
-原生流程暂在迁移分支。切换顺序见[CI 指南](CI.md#切换-github-原生自动合并)。
+
+首个原生更新 [PR #3](https://github.com/Murkiness4095/Guix-sheng/pull/3)
+由独立 App 提交。单系统 [#46410339238](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46410339238)
+通过配对镜像检查并上传，双系统 [#46410339173](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46410339173)
+通过并导出更新闭包。GitHub 在两项必需检查通过后自动 squash 合并。实机手动登录待验收。
