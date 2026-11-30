@@ -1,5 +1,7 @@
 # Guix-sheng
 
+[English](README.en.md)
+
 小米平板 6S Pro 12.4（sheng）的 GNU Guix System 移植，使用[固定版本的板级 Linux](packages/kernel.scm)、U-Boot 和 extlinux。板级实现参考 [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng)，以 [debian-sheng](https://github.com/ianchb/debian-sheng) 补缺并交叉核对。
 
 单系统 TTY 已验证启动并自动登录。niri 签名闭包已在实机导入并启动新世代，登录修复和旧世代菜单仍待复验。外设状态按功能记录在[外设验证](docs/peripheral-validation.md)。
@@ -10,7 +12,7 @@
 | 保留现有 Android 或 NixOS | [双系统指南](docs/dual-boot.md) |
 | 更新现有系统、切换世代 | [闭包更新与回退](docs/offline-updates.md) |
 | 编写个人配置 | [最小样板](examples/minimal/README.md) |
-| 开发、调试或接手维护 | [开发指南](docs/DEVELOPMENT.md)、[CI](docs/CI.md)、[CI in English](docs/CI.en.md)、[维护交接](docs/HANDOVER.md) |
+| 开发、调试或接手维护 | [开发指南](docs/DEVELOPMENT.md)、[CI](docs/CI.md)、[英文 CI 指南](docs/CI.en.md)、[维护交接](docs/HANDOVER.md) |
 | 核对移植差异和待验收项 | [上游对照](docs/debian-alignment.md)、[待办](TODO.md) |
 
 | Guix 根分区 | 工作流 | 配套开机镜像 | 根镜像示例 |
