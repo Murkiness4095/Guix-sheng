@@ -73,3 +73,10 @@ https://github.com/Murkiness4095/Guix-sheng/actions/runs/45039183456 在 Evaluat
 [单系统 niri #45203124057](https://github.com/Murkiness4095/Guix-sheng/actions/runs/45203124057) 在恢复 QtBase 6.12.0 debug substitute 时失败。下载重试前清理半成品失败，随后报 mkdir File exists。CI 仅在检测到该错误且路径未注册时清理对应 Qt debug 目录并重试一次。
 
 2026-11-24 实机从 #45212805755 的 niri 闭包启动到第 2 世代，extlinux 同时保留第 1 世代。设备会话的 dbus-run-session 因 PATH 缺少 dbus-daemon 退出，登录入口回退到通用 niri --session，其环境导入命令在实机阻塞。源码修复设备会话 PATH，并给设备桌面条目使用独立文件名。实机通过串口恢复会话、120Hz 和手写笔托盘。第 2 世代的 store 运行闭包含 Thunar、GVfs 和 GNOME Online Accounts，但不含 WebKitGTK 构建输入。
+
+## 2026-11-30 依赖自动更新首测
+
+- 每周五 10:23（北京时间）分别检查 Guix 主频道和 sheng 内核。手动首跑 [#46374191047](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374191047) 的频道查询遇到 Codeberg Git HTTP 504，改用 Codeberg 分支 API 查询，保留 CI 的 Guix 频道认证。
+- 修复后的手动运行 [#46374386566](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374386566) 两项均通过，创建或刷新候选 PR，并派发单系统 TTY 构建，关闭自动登录。
+- [Guix PR #2](https://github.com/Murkiness4095/Guix-sheng/pull/2) 固定 Guix `6e68e654d3c1b1d34e5b38da3a01ef53a813b7a4`。镜像 [#46374424601](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374424601) 仍在运行，尚无产物。
+- [内核 PR #1](https://github.com/Murkiness4095/Guix-sheng/pull/1) 固定上游默认分支 `sheng-7.3.6` 的 `dad79b2aad08bfda4c18be5e1252d493ca58c5f7`，现有 Guix 源码补丁脚本已在候选源码上验证。镜像 [#46374517623](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46374517623) 仍在运行，尚无产物。实机手动登录待验收。
