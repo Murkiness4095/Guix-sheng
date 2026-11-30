@@ -8,9 +8,8 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
+  pull-requests: read
 
 jobs:
   propose-update:
@@ -33,16 +32,13 @@ jobs:
         env:
           DEPENDENCY: ${{ matrix.dependency }}
           GH_TOKEN: ${{ github.token }}
-          NATIVE_AUTO_MERGE: ${{ vars.SHENG_NATIVE_AUTO_MERGE }}
         run: |
           set -euo pipefail
-          if [[ "$NATIVE_AUTO_MERGE" == true ]]; then
-            existing=$(gh pr list --base main --head "automation/update-$DEPENDENCY" \
-              --json number --jq '.[0].number // empty')
-            if [[ -n "$existing" ]]; then
-              echo "PR #$existing is already open. Keeping its candidate and any manual fixes."
-              exit 0
-            fi
+          existing=$(gh pr list --base main --head "automation/update-$DEPENDENCY" \
+            --json number --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then
+            echo "PR #$existing is already open. Keeping its candidate and any manual fixes."
+            exit 0
           fi
           python3 scripts/update-dependencies.py "$DEPENDENCY" | tee "$RUNNER_TEMP/update-summary"
           git diff --check
@@ -56,7 +52,7 @@ jobs:
             echo 'UPDATE_SUMMARY'
           } >> "$GITHUB_OUTPUT"
       - name: Verify native merge requirements
-        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.update.outputs.changed == 'true'
+        if: steps.update.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -66,11 +62,12 @@ jobs:
           gh api "repos/$REPO/rules/branches/main" | jq -e '
             any(.[]; .type == "required_status_checks" and
               .parameters.strict_required_status_checks_policy and
-              any(.parameters.required_status_checks[];
-                .context == "Single-system ARM64" and .integration_id == 15368))
+              (.parameters.required_status_checks |
+                any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
+                any(.[]; .context == "images" and .integration_id == 15368)))
           ' >/dev/null
       - name: Get the update bot token
-        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.update.outputs.changed == 'true'
+        if: steps.update.outputs.changed == 'true'
         id: app
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
@@ -83,7 +80,7 @@ jobs:
         id: pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.app.outputs.token || github.token }}
+          token: ${{ steps.app.outputs.token }}
           branch: automation/update-${{ matrix.dependency }}
           delete-branch: true
           title: "Update ${{ matrix.dependency }}"
@@ -91,18 +88,9 @@ jobs:
           body: |
             ${{ steps.update.outputs.summary }}
 
-            A successful single-system TTY build with both images automatically merges this PR. Manual login is tracked in the device acceptance record.
-      - name: Start single-system TTY build
-        if: >-
-          vars.SHENG_NATIVE_AUTO_MERGE != 'true' &&
-          (steps.pr.outputs.pull-request-operation == 'created' ||
-            steps.pr.outputs.pull-request-operation == 'updated')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
-        run: gh workflow run build-single.yml --ref "$BRANCH" -f image=tty -f auto_login=false
+            GitHub squash-merges this PR after both required ARM64 checks pass on the latest main. Manual login is tracked in the device acceptance record.
       - name: Enable native auto-merge
-        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.pr.outputs.pull-request-number != ''
+        if: steps.pr.outputs.pull-request-number != ''
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PR: ${{ steps.pr.outputs.pull-request-number }}
@@ -110,7 +98,7 @@ jobs:
         run: gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD"
 
   update-base:
-    if: github.event_name == 'push' && vars.SHENG_NATIVE_AUTO_MERGE == 'true'
+    if: github.event_name == 'push'
     concurrency:
       group: update-dependencies-base
     runs-on: ubuntu-24.04
