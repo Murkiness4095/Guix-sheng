@@ -10,7 +10,7 @@
 | 保留现有 Android 或 NixOS | [双系统指南](docs/dual-boot.md) |
 | 更新现有系统、切换世代 | [闭包更新与回退](docs/offline-updates.md) |
 | 编写个人配置 | [最小样板](examples/minimal/README.md) |
-| 开发、调试或接手维护 | [开发指南](docs/DEVELOPMENT.md)、[CI](docs/CI.md)、[维护交接](docs/HANDOVER.md) |
+| 开发、调试或接手维护 | [开发指南](docs/DEVELOPMENT.md)、[CI](docs/CI.md)、[CI in English](docs/CI.en.md)、[维护交接](docs/HANDOVER.md) |
 | 核对移植差异和待验收项 | [上游对照](docs/debian-alignment.md)、[待办](TODO.md) |
 
 | Guix 根分区 | 工作流 | 配套开机镜像 | 根镜像示例 |
