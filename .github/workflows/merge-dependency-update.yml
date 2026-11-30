@@ -13,12 +13,15 @@ on:
         type: string
 
 permissions:
-  actions: read
+  actions: write
   contents: write
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   merge:
+    concurrency:
+      group: merge-dependency-update
+      cancel-in-progress: false
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
@@ -78,6 +81,25 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/tty-images.zip" > "$RUNNER_TEMP/tty-image-files"
           grep -Fx sheng-boot.img "$RUNNER_TEMP/tty-image-files"
           grep -Fx single-tty.sparse.img "$RUNNER_TEMP/tty-image-files"
+
+          behind=$(gh api "repos/$REPO/compare/main...$sha" --jq .behind_by)
+          [[ "$behind" =~ ^[0-9]+$ ]]
+          if (( behind > 0 )); then
+            echo "PR #$pr is behind main by $behind commit(s). Refreshing the candidate."
+            gh api --method PUT "repos/$REPO/pulls/$pr/update-branch" \
+              -f expected_head_sha="$sha" --silent
+            for attempt in {1..12}; do
+              updated=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+              if [[ "$updated" =~ ^[0-9a-f]{40}$ && "$updated" != "$sha" ]]; then
+                gh workflow run build-single.yml --repo "$REPO" --ref "$branch" \
+                  -f image=tty -f auto_login=false
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "::error::GitHub did not update PR #$pr within one minute."
+            exit 1
+          fi
 
           gh api --method PUT "repos/$REPO/pulls/$pr/merge" \
             -f sha="$sha" -f merge_method=squash --jq '. | select(.merged) | .message'

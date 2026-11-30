@@ -24,7 +24,9 @@ Midnight、U-Boot、固件和板级工具按需审查。
 
 每个更新 PR 创建或刷新后，工作流主动派发候选分支的 `build-single`，
 输入 `image=tty` 和 `auto_login=false`。构建成功且同一轮包含 `sheng-boot.img` 和
-`single-tty.sparse.img` 时，自动 squash 合并仍指向已验证提交的更新 PR。
+`single-tty.sparse.img` 时，自动合并流程会检查 PR 仍指向已验证的提交，且该提交包含当前 `main`。
+同一时间只处理一个自动合并。候选落后时更新 PR 分支并重新派发 TTY 构建，
+候选在新基线上通过后才 squash 合并。
 构建失败时保留 PR 供手动排查。实机 `login:` 验收结果单独记入交接记录。
 涉及板级配置或补丁差异时同步更新 `debian-alignment.md`。
 此工作流需要仓库允许 GitHub Actions 创建 PR。
