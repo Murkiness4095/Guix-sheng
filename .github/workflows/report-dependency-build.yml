@@ -1,0 +1,64 @@
+name: Report dependency build status
+
+on:
+  workflow_run:
+    workflows: [build-single]
+    branches: [automation/update-guix, automation/update-kernel]
+    types: [requested, in_progress, completed]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: ID of a dependency build to report on its PR
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  statuses: write
+
+jobs:
+  report:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+    steps:
+      - name: Report latest build on the candidate commit
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+          jq -e --arg repo "$REPO" '
+            .path == ".github/workflows/build-single.yml" and
+            .event == "workflow_dispatch" and
+            .head_repository.full_name == $repo and
+            (.head_branch == "automation/update-guix" or
+              .head_branch == "automation/update-kernel")
+          ' <<< "$run" >/dev/null
+          sha=$(jq -r .head_sha <<< "$run")
+          branch=$(jq -r .head_branch <<< "$run")
+          current=$(gh api --method GET "repos/$REPO/actions/workflows/build-single.yml/runs" \
+            -f branch="$branch" -f head_sha="$sha" -f event=workflow_dispatch -F per_page=1 \
+            --jq '.workflow_runs[0]')
+          if [[ $(jq -r .id <<< "$current") != "$RUN_ID" ]]; then
+            echo 'A newer build exists for this commit.'
+            exit 0
+          fi
+
+          case "$(jq -r '.conclusion // .status' <<< "$current")" in
+            success) state=success; description='Single-system build passed' ;;
+            failure) state=failure; description='Single-system build failed' ;;
+            queued|requested|waiting|pending|in_progress)
+              state=pending; description='Single-system build is queued or running' ;;
+            *) state=error; description='Single-system build ended without success' ;;
+          esac
+          gh api --method POST "repos/$REPO/statuses/$sha" \
+            -f state="$state" -f context='sheng/dependency-build' \
+            -f description="$description" -f target_url="$(jq -r .html_url <<< "$current")" \
+            --jq '[.context, .state] | join(": ")'

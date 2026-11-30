@@ -28,5 +28,6 @@ Midnight、U-Boot、固件和板级工具按需审查。
 同一时间只处理一个自动合并。候选落后时更新 PR 分支并重新派发 TTY 构建，
 候选在新基线上通过后才 squash 合并。
 构建失败时保留 PR 供手动排查。实机 `login:` 验收结果单独记入交接记录。
+PR 列表通过 `sheng/dependency-build` 显示构建状态，并链接到对应的 Actions 运行。
 涉及板级配置或补丁差异时同步更新 `debian-alignment.md`。
 此工作流需要仓库允许 GitHub Actions 创建 PR。
