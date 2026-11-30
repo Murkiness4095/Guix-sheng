@@ -12,7 +12,7 @@
   #:export (linux-sheng))
 
 (define %sheng-kernel-commit
-  "87ac0f2347eb433933841e6854950dd90e96e6b2")
+  "dad79b2aad08bfda4c18be5e1252d493ca58c5f7")
 
 (define %sm8550-config
   (local-file "kernel/sm8550.config"))
@@ -23,7 +23,7 @@
     ;; are the sheng kernel tree and debian-sheng's config.
     (inherit linux-libre)
     (name "linux-sheng")
-    (version "7.3.4-sheng")
+    (version "7.3.6-sheng")
     (source
      (origin
        ;; url-fetch, not git-fetch: the pinned git builder fails in CI when
@@ -35,7 +35,7 @@
              %sheng-kernel-commit))
        (sha256
         (base32
-         "05d6cm31a8nw863rlgi5jd26szfwvaphgdblak1ip4r3nv2dlid4"))))
+         "1zv39simw7qmjblqhrhnngil4irgmhc2xd56j5p6f0i06dz6wn28"))))
     (native-inputs
      (modify-inputs (package-native-inputs linux-libre)
        (append perl)))
