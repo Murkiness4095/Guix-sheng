@@ -13,3 +13,17 @@ CI 将登录账号、密码哈希、自动登录和外设开关写入临时 `ima
 | `sheng-*-system-build-diagnostics` | 系统闭包失败时的诊断日志 |
 
 镜像脚本从分区表定位 ext4，检查启动配置并完成 store 数据库注册，再生成 Android sparse 镜像。失败时先定位第一个失败步骤。若系统闭包通过，再检查镜像封装和上传结果。平板端见[闭包更新与回退](offline-updates.md)。
+
+## 依赖更新
+
+`Update dependencies` 每周五北京时间 10:23 运行，也支持手动触发。
+Guix 主频道与板级内核分别开 PR，提交号或归档哈希写进 PR。
+Guix 频道保留签名认证，根目录与最小示例的固定提交一起更新。
+内核只在上游默认分支切到更高版本的 `sheng-X.Y.Z` 时更新，继续用 Guix 配方构建。
+Midnight、U-Boot、固件和板级工具按需审查。
+
+每个更新 PR 创建或刷新后，工作流主动派发候选分支的 `build-single`，
+输入 `image=tty` 和 `auto_login=false`。合并前核对同一轮的配对镜像，
+记录 CI 链接与产物状态，实机检查是否出现 `login:` 并能登录。
+涉及板级配置或补丁差异时同步更新 `debian-alignment.md`。
+此工作流需要仓库允许 GitHub Actions 创建 PR。

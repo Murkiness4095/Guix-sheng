@@ -1,0 +1,59 @@
+name: Update dependencies
+
+on:
+  schedule:
+    - cron: "23 2 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: update-dependencies
+
+jobs:
+  propose-update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dependency: [guix, kernel]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Update pinned dependency
+        id: update
+        env:
+          DEPENDENCY: ${{ matrix.dependency }}
+        run: |
+          set -euo pipefail
+          python3 scripts/update-dependencies.py "$DEPENDENCY" | tee "$RUNNER_TEMP/update-summary"
+          git diff --check
+          cat "$RUNNER_TEMP/update-summary" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo 'summary<<UPDATE_SUMMARY'
+            cat "$RUNNER_TEMP/update-summary"
+            echo 'UPDATE_SUMMARY'
+          } >> "$GITHUB_OUTPUT"
+      - name: Create or update the PR
+        id: pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          branch: automation/update-${{ matrix.dependency }}
+          delete-branch: true
+          title: "Update ${{ matrix.dependency }}"
+          commit-message: "Update ${{ matrix.dependency }}"
+          body: |
+            ${{ steps.update.outputs.summary }}
+
+            Check the paired single-system TTY images, then verify manual login on the device.
+      - name: Start single-system TTY build
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
+        run: gh workflow run build-single.yml --ref "$BRANCH" -f image=tty -f auto_login=false
