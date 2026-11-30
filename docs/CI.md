@@ -29,11 +29,12 @@ Midnight、U-Boot、固件和板级工具按需审查。
 App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 
 `main` 的[分支规则](https://github.com/Murkiness4095/Guix-sheng/rules/28387141)
-要求候选基于最新 `main`，且通过 `Single-system ARM64` 和 `build-dual` 的 `images` 检查。
+要求候选基于最新 `main`，且通过 `Single-system ARM64` 和 `Dual-system ARM64` 检查。
 单系统依赖 PR 构建会关闭自动登录，确认并上传非空的 `sheng-boot.img` 和
 `single-tty.sparse.img`。双系统 PR 构建验证配置并导出更新闭包。
 可刷双系统镜像由手动运行 `build-dual` 并选择 `image=tty` 生成。
 
 `main` 更新时，工作流会同步落后的自动更新 PR 并触发新一轮 PR CI。
 构建失败时保留 PR，从第一处失败排查。实机 `login:` 结果单独记入交接记录。
+纯 Markdown 文档 PR 会报告两项必需检查为跳过，依赖、脚本和工作流改动仍跑 ARM64 构建。
 涉及板级配置或补丁差异时同步更新 [debian-alignment.md](debian-alignment.md)。

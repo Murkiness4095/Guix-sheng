@@ -64,7 +64,7 @@ jobs:
               .parameters.strict_required_status_checks_policy and
               (.parameters.required_status_checks |
                 any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
-                any(.[]; .context == "images" and .integration_id == 15368)))
+                any(.[]; .context == "Dual-system ARM64" and .integration_id == 15368)))
           ' >/dev/null
       - name: Get the update bot token
         if: steps.update.outputs.changed == 'true'

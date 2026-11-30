@@ -1,0 +1,42 @@
+name: Classify pull request files
+
+on:
+  workflow_call:
+    outputs:
+      docs-only:
+        value: ${{ jobs.classify.outputs.docs-only }}
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Classify changed files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.files.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Identify documentation-only changes
+        id: files
+        run: |
+          set -euo pipefail
+          # Compare the tested merge commit with its base parent. Disabling
+          # rename detection checks both paths when a file moves.
+          git diff --name-only --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/pr-files"
+          docs_only=false
+          if [[ -s "$RUNNER_TEMP/pr-files" ]]; then
+            docs_only=true
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                README.md|README.en.md|TODO.md|docs/*.md) ;;
+                *) docs_only=false; break ;;
+              esac
+            done < "$RUNNER_TEMP/pr-files"
+          fi
+          echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "Documentation-only changes: $docs_only" >> "$GITHUB_STEP_SUMMARY"
