@@ -1,6 +1,7 @@
 """Refresh one pinned dependency from its upstream Git HEAD."""
 
 import hashlib
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -33,7 +34,18 @@ def update_guix():
     pin = re.search(pattern, source)
     if not pin:
         raise ValueError("Cannot find the Guix channel pin")
-    branch, commit = remote_head(pin[2])
+    # Guix channels use master when no branch is specified. The Forgejo API
+    # avoids fetching the Git ref advertisement of the large Guix repository.
+    branch = "master"
+    repository = pin[2].removeprefix("https://codeberg.org/").removesuffix(".git")
+    endpoint = f"https://codeberg.org/api/v1/repos/{repository}/branches/{branch}"
+    branch_data = subprocess.check_output(
+        ["curl", "--fail", "--silent", "--show-error", "--retry", "3",
+         "--max-time", "30", endpoint], timeout=150
+    )
+    commit = json.loads(branch_data)["commit"]["id"]
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError(f"Invalid Guix commit: {commit}")
     example = Path("examples/minimal/channels.scm")
     updates = {}
     for path in (root, example):
