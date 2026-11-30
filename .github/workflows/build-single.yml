@@ -4,7 +4,6 @@ on:
     branches: [main]
     paths: ["examples/minimal/**", "images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-single.yml"]
   pull_request:
-    paths: ["examples/minimal/**", "images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-single.yml"]
   workflow_dispatch:
     inputs:
       image:
@@ -29,8 +28,12 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
+env:
+  DEPENDENCY_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'automation/update-guix' || github.head_ref == 'automation/update-kernel') }}
+
 jobs:
   images:
+    name: Single-system ARM64
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +58,7 @@ jobs:
         env:
           UNAME: ${{ inputs.desktop_username }}
           VENDOR_SERVICES: ${{ github.event_name != 'workflow_dispatch' || inputs.vendor_services }}
-          AUTO_LOGIN: ${{ github.event_name != 'workflow_dispatch' || inputs.auto_login }}
+          AUTO_LOGIN: ${{ env.DEPENDENCY_PR != 'true' && (github.event_name != 'workflow_dispatch' || inputs.auto_login) }}
           UPASS: ${{ inputs.desktop_password }}
         run: |
           uname=${UNAME:-sheng}; pass=${UPASS:-sheng}
@@ -85,7 +88,7 @@ jobs:
             ~/.config/guix
           key: guix-state-${{ hashFiles('channels.scm') }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ inputs.image == 'niri' || (github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true') }}
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
@@ -108,7 +111,7 @@ jobs:
                   sys.exit("Fixture was not registered")
           PY
       - name: Evaluate the standalone sheng sample
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true' }}
         run: '"$GUIX" system build -L . --dry-run examples/minimal/system.scm'
       - name: Build U-Boot boot.img
         run: |
@@ -121,7 +124,7 @@ jobs:
             "$GUIX" system image -L . --dry-run "images/$img.scm" 2>&1 | tail -20 || exit 1
           done
         env:
-          IMAGES: ${{ inputs.image && inputs.image != 'none' && format('single-{0}', inputs.image) || 'single-tty single-niri single-kde single-gnome' }}
+          IMAGES: ${{ env.DEPENDENCY_PR == 'true' && 'single-tty' || (inputs.image && inputs.image != 'none' && format('single-{0}', inputs.image) || 'single-tty single-niri single-kde single-gnome') }}
       - name: Build sheng firmware before the kernel
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel
@@ -131,7 +134,7 @@ jobs:
           layout: single
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Build peripheral packages
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true' }}
         run: |
           scripts/ci-guix-build.sh build -L . --keep-going \
             -e '(@ (packages peripherals) alsa-ucm-sheng)' \
@@ -177,7 +180,7 @@ jobs:
           path: diagnostics/
           retention-days: 7
       - name: Build all single-system images
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
+        if: ${{ (env.DEPENDENCY_PR == 'true' || (github.event_name == 'workflow_dispatch' && inputs.image != 'none')) }}
         run: |
           set -e
           for img in $IMAGES; do
@@ -187,6 +190,11 @@ jobs:
           test ! -s failures.txt
         env:
           IMAGES: ${{ inputs.image && format('single-{0}', inputs.image) || 'single-tty' }}
+      - name: Verify dependency PR image pair
+        if: env.DEPENDENCY_PR == 'true'
+        run: |
+          test -s sheng-boot.img
+          test -s single-tty.sparse.img
       - name: Export built store closure
         id: store-export
         if: ${{ !cancelled() && steps.system-closure.outcome == 'success' && steps.store.outputs.cache-hit != 'true' && github.event_name != 'pull_request' }}
@@ -232,9 +240,10 @@ jobs:
           path: closures/
           retention-days: 30
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
+        if: ${{ always() && (env.DEPENDENCY_PR == 'true' || (github.event_name == 'workflow_dispatch' && inputs.image != 'none')) }}
         with:
           name: sheng-single-images
+          if-no-files-found: error
           path: |
             sheng-boot.img
             *.sparse.img

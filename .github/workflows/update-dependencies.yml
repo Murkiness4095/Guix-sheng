@@ -4,17 +4,19 @@ on:
   schedule:
     - cron: "23 2 * * 5"
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: write
   pull-requests: write
   actions: write
 
-concurrency:
-  group: update-dependencies
-
 jobs:
   propose-update:
+    if: github.event_name != 'push'
+    concurrency:
+      group: update-dependencies-${{ matrix.dependency }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -25,24 +27,63 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
       - name: Update pinned dependency
         id: update
         env:
           DEPENDENCY: ${{ matrix.dependency }}
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_AUTO_MERGE: ${{ vars.SHENG_NATIVE_AUTO_MERGE }}
         run: |
           set -euo pipefail
+          if [[ "$NATIVE_AUTO_MERGE" == true ]]; then
+            existing=$(gh pr list --base main --head "automation/update-$DEPENDENCY" \
+              --json number --jq '.[0].number // empty')
+            if [[ -n "$existing" ]]; then
+              echo "PR #$existing is already open. Keeping its candidate and any manual fixes."
+              exit 0
+            fi
+          fi
           python3 scripts/update-dependencies.py "$DEPENDENCY" | tee "$RUNNER_TEMP/update-summary"
           git diff --check
+          if ! git diff --quiet; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
           cat "$RUNNER_TEMP/update-summary" >> "$GITHUB_STEP_SUMMARY"
           {
             echo 'summary<<UPDATE_SUMMARY'
             cat "$RUNNER_TEMP/update-summary"
             echo 'UPDATE_SUMMARY'
           } >> "$GITHUB_OUTPUT"
+      - name: Verify native merge requirements
+        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$REPO" --jq .allow_auto_merge)" = true
+          gh api "repos/$REPO/rules/branches/main" | jq -e '
+            any(.[]; .type == "required_status_checks" and
+              .parameters.strict_required_status_checks_policy and
+              any(.parameters.required_status_checks[];
+                .context == "Single-system ARM64" and .integration_id == 15368))
+          ' >/dev/null
+      - name: Get the update bot token
+        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.update.outputs.changed == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.SHENG_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SHENG_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - name: Create or update the PR
+        if: steps.update.outputs.changed == 'true'
         id: pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
+          token: ${{ vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.app.outputs.token || github.token }}
           branch: automation/update-${{ matrix.dependency }}
           delete-branch: true
           title: "Update ${{ matrix.dependency }}"
@@ -52,8 +93,79 @@ jobs:
 
             A successful single-system TTY build with both images automatically merges this PR. Manual login is tracked in the device acceptance record.
       - name: Start single-system TTY build
-        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        if: >-
+          vars.SHENG_NATIVE_AUTO_MERGE != 'true' &&
+          (steps.pr.outputs.pull-request-operation == 'created' ||
+            steps.pr.outputs.pull-request-operation == 'updated')
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
         run: gh workflow run build-single.yml --ref "$BRANCH" -f image=tty -f auto_login=false
+      - name: Enable native auto-merge
+        if: vars.SHENG_NATIVE_AUTO_MERGE == 'true' && steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          HEAD: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: gh pr merge "$PR" --auto --squash --match-head-commit "$HEAD"
+
+  update-base:
+    if: github.event_name == 'push' && vars.SHENG_NATIVE_AUTO_MERGE == 'true'
+    concurrency:
+      group: update-dependencies-base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Find outdated automatic updates
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          candidates=$(gh pr list --base main --json number,headRefName,headRefOid,isCrossRepository,autoMergeRequest \
+            --jq '[.[] | select((.isCrossRepository | not) and .autoMergeRequest != null
+              and (.headRefName == "automation/update-guix" or .headRefName == "automation/update-kernel"))]')
+          rows=$(jq -r '.[] | [.number, .headRefOid] | @tsv' <<< "$candidates")
+          while IFS=$'\t' read -r number head; do
+            [[ -n "$number" ]] || continue
+            behind=$(gh api "repos/$GH_REPO/compare/main...$head" --jq .behind_by)
+            if (( behind > 0 )); then
+              printf '%s\t%s\n' "$number" "$head" >> "$RUNNER_TEMP/outdated-prs"
+            fi
+          done <<< "$rows"
+          if [[ -s "$RUNNER_TEMP/outdated-prs" ]]; then
+            echo 'refresh=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Get the update bot token
+        if: steps.pending.outputs.refresh == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.SHENG_UPDATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.SHENG_UPDATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Update candidate branches
+        if: steps.pending.outputs.refresh == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS=$'\t' read -r number head; do
+            if ! gh api --method PUT "repos/$REPO/pulls/$number/update-branch" \
+              -f expected_head_sha="$head" --silent; then
+              current=$(gh api "repos/$REPO/pulls/$number")
+              if jq -e --arg head "$head" '.state != "open" or .head.sha != $head' <<< "$current" >/dev/null; then
+                continue
+              fi
+              echo "::error::Failed to update PR #$number. Check for conflicts."
+              failed=1
+            fi
+          done < "$RUNNER_TEMP/outdated-prs"
+          exit "$failed"
