@@ -50,7 +50,7 @@ jobs:
           body: |
             ${{ steps.update.outputs.summary }}
 
-            Check the paired single-system TTY images, then verify manual login on the device.
+            A successful single-system TTY build with both images automatically merges this PR. Manual login is tracked in the device acceptance record.
       - name: Start single-system TTY build
         if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
         env:

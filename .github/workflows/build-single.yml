@@ -240,3 +240,36 @@ jobs:
             *.sparse.img
             failures.txt
             *.err
+
+  dependency-status-start:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.image == 'tty' &&
+      (github.ref_name == 'automation/update-guix' ||
+        github.ref_name == 'automation/update-kernel')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Report dependency build start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run report-dependency-build.yml --repo "$GITHUB_REPOSITORY"
+          --ref main -f build_run_id="$GITHUB_RUN_ID"
+
+  dependency-status-finish:
+    needs: [images, dependency-status-start]
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && inputs.image == 'tty' &&
+      (github.ref_name == 'automation/update-guix' ||
+        github.ref_name == 'automation/update-kernel')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Report dependency build completion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run report-dependency-build.yml --repo "$GITHUB_REPOSITORY"
+          --ref main -f build_run_id="$GITHUB_RUN_ID" -f finalize=true

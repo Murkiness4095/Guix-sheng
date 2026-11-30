@@ -1,0 +1,105 @@
+name: Merge validated dependency update
+
+on:
+  workflow_run:
+    workflows: [build-single]
+    branches: [automation/update-guix, automation/update-kernel]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: ID of a completed single-system TTY build to verify
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    concurrency:
+      group: merge-dependency-update
+      cancel-in-progress: false
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Validate build and merge matching update PR
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+          if ! jq -e --arg repo "$REPO" '
+            .path == ".github/workflows/build-single.yml" and
+            .event == "workflow_dispatch" and .conclusion == "success" and
+            .head_repository.full_name == $repo
+          ' <<< "$run" >/dev/null; then
+            echo 'The run is not a successful build-single dispatch from this repository.'
+            exit 1
+          fi
+          branch=$(jq -r .head_branch <<< "$run")
+          sha=$(jq -r .head_sha <<< "$run")
+          case "$branch" in
+            automation/update-guix)
+              files='["channels.scm","examples/minimal/channels.scm"]'
+              ;;
+            automation/update-kernel)
+              files='["packages/kernel.scm"]'
+              ;;
+            *) echo "Unexpected update branch: $branch"; exit 1 ;;
+          esac
+
+          pulls=$(gh api --method GET "repos/$REPO/pulls" \
+            -f state=open -f base=main -f head="${REPO%/*}:$branch")
+          pr=$(jq -r --arg sha "$sha" --arg repo "$REPO" '
+            .[] | select(.head.sha == $sha and .head.repo.full_name == $repo
+              and .user.login == "github-actions[bot]" and (.draft | not)) | .number
+          ' <<< "$pulls")
+          if [[ -z "$pr" ]]; then
+            echo 'No open dependency PR matches the tested commit.'
+            exit 0
+          fi
+          gh api "repos/$REPO/pulls/$pr/files" | jq -e --argjson expected "$files" '
+            all(.[]; .status == "modified") and (map(.filename) | sort) == $expected
+          ' >/dev/null
+
+          artifact=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '
+            .artifacts[] | select(.name == "sheng-single-images" and (.expired | not)) | .id
+          ')
+          [[ "$artifact" =~ ^[0-9]+$ ]]
+          gh api "repos/$REPO/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/tty-images.zip"
+          unzip -Z1 "$RUNNER_TEMP/tty-images.zip" > "$RUNNER_TEMP/tty-image-files"
+          grep -Fx sheng-boot.img "$RUNNER_TEMP/tty-image-files"
+          grep -Fx single-tty.sparse.img "$RUNNER_TEMP/tty-image-files"
+
+          behind=$(gh api "repos/$REPO/compare/main...$sha" --jq .behind_by)
+          [[ "$behind" =~ ^[0-9]+$ ]]
+          if (( behind > 0 )); then
+            echo "PR #$pr is behind main by $behind commit(s). Refreshing the candidate."
+            gh api --method PUT "repos/$REPO/pulls/$pr/update-branch" \
+              -f expected_head_sha="$sha" --silent
+            for attempt in {1..12}; do
+              updated=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+              if [[ "$updated" =~ ^[0-9a-f]{40}$ && "$updated" != "$sha" ]]; then
+                gh workflow run build-single.yml --repo "$REPO" --ref "$branch" \
+                  -f image=tty -f auto_login=false
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "::error::GitHub did not update PR #$pr within one minute."
+            exit 1
+          fi
+
+          gh api --method PUT "repos/$REPO/pulls/$pr/merge" \
+            -f sha="$sha" -f merge_method=squash --jq '. | select(.merged) | .message'
