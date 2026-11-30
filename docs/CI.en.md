@@ -25,9 +25,10 @@ CI writes the build-time login settings to `images/settings.scm`. A password ent
 
 The dedicated **Guix-sheng Dependency Updates** App opens PRs and enables GitHub squash auto-merge. It has Contents and Pull requests write access for Guix-sheng. The repository supplies `SHENG_UPDATE_APP_CLIENT_ID` as an Actions variable and `SHENG_UPDATE_APP_PRIVATE_KEY` as an Actions secret.
 
-The [main branch ruleset](https://github.com/Murkiness4095/Guix-sheng/rules/28387141) requires an up-to-date branch and both ARM64 checks. **Single-system ARM64** disables automatic login for dependency PRs, verifies both TTY images are nonempty, and uploads them. The `images` check from `build-dual` validates dual-system configuration and exports an update closure. To build a flashable dual-system image, dispatch `build-dual` with `image=tty`.
+The [main branch ruleset](https://github.com/Murkiness4095/Guix-sheng/rules/28387141) requires an up-to-date branch and both ARM64 checks. **Single-system ARM64** disables automatic login for dependency PRs, verifies both TTY images are nonempty, and uploads them. **Dual-system ARM64** validates dual-system configuration and exports an update closure. To build a flashable dual-system image, dispatch `build-dual` with `image=tty`.
 
 A push to `main` refreshes outdated dependency PRs with auto-merge enabled and triggers fresh PR checks. A failed build leaves the PR open. Record real-device login separately in the [handover](HANDOVER.md).
+Pull requests limited to Markdown documentation report both required checks as skipped. Dependency, script, and workflow changes still run the ARM64 builds.
 
 ## Troubleshooting
 

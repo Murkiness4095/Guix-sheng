@@ -32,7 +32,13 @@ env:
   DEPENDENCY_PR: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'automation/update-guix' || github.head_ref == 'automation/update-kernel') }}
 
 jobs:
+  classify:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/classify-pull-request.yml
+
   images:
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.docs-only != 'true' }}
     name: Single-system ARM64
     runs-on: ubuntu-24.04-arm
     steps:
