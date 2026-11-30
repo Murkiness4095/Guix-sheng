@@ -11,9 +11,13 @@ on:
         description: ID of a dependency build to report on its PR
         required: true
         type: string
+      finalize:
+        description: Wait for build completion and hand a successful build to auto-merge
+        type: boolean
+        default: false
 
 permissions:
-  actions: read
+  actions: write
   statuses: write
 
 jobs:
@@ -28,6 +32,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       RUN_ID: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+      FINALIZE: ${{ inputs.finalize || false }}
     steps:
       - name: Report latest build on the candidate commit
         run: |
@@ -51,6 +56,17 @@ jobs:
             exit 0
           fi
 
+          if [[ "$FINALIZE" == true ]]; then
+            for attempt in {1..12}; do
+              if [[ $(jq -r .status <<< "$current") == completed ]]; then
+                break
+              fi
+              sleep 5
+              current=$(gh api "repos/$REPO/actions/runs/$RUN_ID")
+            done
+            [[ $(jq -r .status <<< "$current") == completed ]]
+          fi
+
           case "$(jq -r '.conclusion // .status' <<< "$current")" in
             success) state=success; description='Single-system build passed' ;;
             failure) state=failure; description='Single-system build failed' ;;
@@ -62,3 +78,8 @@ jobs:
             -f state="$state" -f context='sheng/dependency-build' \
             -f description="$description" -f target_url="$(jq -r .html_url <<< "$current")" \
             --jq '[.context, .state] | join(": ")'
+
+          if [[ "$FINALIZE" == true && "$state" == success ]]; then
+            gh workflow run merge-dependency-update.yml --repo "$REPO" --ref main \
+              -f build_run_id="$RUN_ID"
+          fi
