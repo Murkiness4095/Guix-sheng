@@ -139,3 +139,7 @@ Umbriel（`d3bff0f`）、其 portal（`5695142`）、Noctalia Shell 和 Greeter 
 ARM64 CI 的 Git checkout 失败后，Luciole、Umbriel、Umbriel portal 与 libdisplay-info 改用同一提交或标签的上游源码归档及固定 SHA-256。Umbriel 和 portal 保留 Midnight 的构建配方。
 
 Luciole 的 GVfs 在 niri 和 Umbriel 使用关闭 GOA、Google Drive、OneDrive 后端的变体，继续提供回收站、SFTP、SMB 等后端。GNOME 镜像不使用该变体。
+
+## 板级重启目标
+
+NixOS 通过 systemd 传递重启参数。参考 nixos-sheng `c3c126f0fc372968719f0856ec8631e0e45fe25c` 的板级内核配置，Guix 沿用固定内核 `dad79b2aad08bfda4c18be5e1252d493ca58c5f7` 的 PMIC NVMEM 重启模式。该内核的板级设备树提供 `bootloader` 和 `recovery`。Guix 在 Shepherd 的关机路径末尾传递所选目标，并在关机前检查驱动已绑定。两个模式待单系统 TTY 实机验证。
