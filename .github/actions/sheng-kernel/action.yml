@@ -1,5 +1,12 @@
 name: Build or restore the sheng kernel
 description: Cache the signed kernel store closure independently of image settings
+inputs:
+  artifact-name:
+    description: Name of the uploaded kernel closure artifact
+    default: sheng-kernel-closure
+  upload:
+    description: Upload the standalone kernel archive
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -28,6 +35,7 @@ runs:
         kernel=$("$GUIX" build -L . -e '(@ (packages kernel) linux-sheng)')
         printf 'kernel<<KERNEL_OUTPUTS\n%s\nKERNEL_OUTPUTS\n' "$kernel" >> "$GITHUB_OUTPUT"
     - name: Export the kernel store closure
+      if: inputs.upload == 'true' || (steps.cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request')
       shell: bash
       env:
         KERNEL: ${{ steps.build.outputs.kernel }}
@@ -54,8 +62,9 @@ runs:
         cp channels.scm "$cache/channels.scm"
         (cd "$cache" && sha256sum kernel.nar.zst signing.pub kernel-outputs.txt revision.txt channels.scm > SHA256SUMS)
     - uses: actions/upload-artifact@v4
+      if: inputs.upload == 'true'
       with:
-        name: sheng-kernel-closure
+        name: ${{ inputs.artifact-name }}
         compression-level: 0
         path: |
           ${{ runner.temp }}/sheng-kernel/kernel.nar.zst

@@ -47,3 +47,7 @@ Manual image runs evaluate their selected system through the actual build. Push 
 Guix and kernel updates share one proposal slot. The scheduled run checks Guix first and tries the kernel if no Guix candidate is available. When an automatic update merges, the workflow checks the other dependency against the current default branch. An open update PR keeps its slot and any manual fixes. Manual dispatch can select which dependency to check when the slot is free.
 
 Ordinary PRs run the explicit Greeter and peripheral package builds when the changed files affect them. Both required ARM64 checks and their system evaluation remain in place.
+
+## Kernel releases
+
+A push to `main` that changes the board kernel version starts **Publish kernel release**. The workflow builds TTY, niri, Umbriel, KDE and GNOME for both layouts at the same commit with automatic login disabled. It publishes `sheng-<version>-r1` after all ten builds and asset checks pass. The release includes paired image archives, signed update closures, the standalone kernel closure, and SHA-256 checksums. Archive parts stay under GitHub's single-asset size limit. Desktop and configuration updates continue through Actions artifacts.

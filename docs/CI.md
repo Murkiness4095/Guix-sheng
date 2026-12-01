@@ -49,3 +49,7 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 Guix 和内核更新共用一个候选名额。定时任务先检查 Guix，没有候选再检查内核。自动更新 PR 合并后，工作流从最新默认分支检查另一项。已有更新 PR 时保留其候选及手工修正。名额空闲时，手动触发可指定要检查的依赖。
 
 普通 PR 按改动范围运行 Greeter 和外设包的专项构建。两项必需的 ARM64 检查及系统求值继续执行。
+
+## 内核 Release
+
+`main` 的板级内核版本变化时触发 **Publish kernel release**。同一提交构建两种布局的 TTY、niri、Umbriel、KDE 和 GNOME，关闭自动登录。十套构建及产物校验通过后，才发布 `sheng-<version>-r1`。Release 包含配对镜像、签名更新闭包、独立内核闭包和 SHA-256 校验和。归档分卷控制在 GitHub 单附件上限以内。桌面与配置更新继续通过 Actions 产物交付。
