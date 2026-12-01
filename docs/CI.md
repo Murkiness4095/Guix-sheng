@@ -42,7 +42,7 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 
 镜像任务先恢复 store 缓存再检查桌面包。桌面缓存未命中时可导入 TTY 闭包来复用公共项。开机镜像按布局单独缓存。系统闭包在镜像封装前签名并缓存，开机系统路径相同时直接复用为更新归档。镜像日志分别记录根文件系统生成、store 注册与校验、sparse 转换耗时。
 
-同一桌面变体的单、双系统共用一份系统缓存。niri 和 Umbriel 另共用一份 Noctalia 包归档。仅固定 Guix profile 导入失败或未命中时恢复 Git checkout 缓存。Ubuntu 软件包索引临时错误会在安装 Guix 前重试。
+同一桌面变体的单、双系统共用一份系统缓存。niri 和 Umbriel 另共用一份 Noctalia 包归档。Guix profile 缓存被清理后，尝试从频道锁匹配的最新 Release 恢复签名归档。两处均无法导入时才恢复 Git checkout 缓存并运行 guix pull。Ubuntu 软件包索引临时错误会在安装 Guix 前重试。
 
 手动构建通过实际构建验证所选镜像，push 和 PR 保留镜像 dry-run 检查。仓库自带镜像直接构建 Guix 的 ext4 分区产物。无法识别分区派生时，从整盘镜像提取 ext4。镜像上传使用 ZIP level 1。内核和 Guix profile 的缓存输出及公钥匹配时直接复用签名归档。
 

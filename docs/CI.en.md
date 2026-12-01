@@ -40,7 +40,7 @@ Open the run linked from the PR and start with the first failing step. If the sy
 
 Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time root filesystem generation, store registration and validation, and sparse conversion separately.
 
-Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. The Git checkout cache is restored only if the pinned Guix profile could not be imported. Temporary Ubuntu package index errors are retried before Guix installation.
+Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. If the pinned Guix profile cache is missing, the job tries the signed profile from the latest release with a matching channel lock. The Git checkout cache and guix pull are used if neither source can be imported. Temporary Ubuntu package index errors are retried before Guix installation.
 
 Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The built-in images build Guix’s ext4 partition directly. The packager falls back to extracting the ext4 partition from a disk image if it cannot identify the partition derivation. Image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
 
