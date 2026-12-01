@@ -135,3 +135,5 @@ niri 系统默认文件管理器改为固定 Guix 频道的 PCManFM-Qt 2.4.0，�
 固定的 nixos-sheng 板级基准 `2be57fe` 未提供 Luciole 或 Umbriel 接线。Guix 的 niri 镜像改用 Luciole 打开文件夹，新增同为 sheng 定制的 Umbriel 镜像，支持 `userdata` 和 `linux` 两种根分区布局。Umbriel 使用 Noctalia Shell、Luciole、Noctalia Greeter，以及 Umbriel 的 XDG portal，复用 niri 的 PipeWire、输入法和可选外设会话启动逻辑，并请求 DSI-1 的 120 Hz 模式。
 
 Umbriel（`d3bff0f`）、其 portal（`5695142`）、Noctalia Shell 和 Greeter 复用固定的 midnight `8e0dc3c5d2942ab3ff0b558c2a1a262ac94fec23`。Luciole 配方取自 midnight `59e22d16b68517b805c0f59a0e5a14f0e9b3f97f`，源码固定为 `dacbc1d62c3903723ca8e622bb51ae0a85e47475`，关闭构建机专用 CPU 优化，以便 CI 产物用于平板。
+
+ARM64 CI 的 Git checkout 失败后，Luciole、Umbriel、Umbriel portal 与 libdisplay-info 改用同一提交或标签的上游源码归档及固定 SHA-256。Umbriel 和 portal 保留 Midnight 的构建配方。

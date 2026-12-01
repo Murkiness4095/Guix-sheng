@@ -2,7 +2,8 @@
 (define-module (packages luciole)
   #:use-module (guix packages)
   #:use-module (guix gexp)
-  #:use-module (guix git-download)
+  #:use-module (guix download)
+  #:use-module ((guix git-download) #:select (git-version))
   #:use-module ((guix licenses)
                 #:prefix license:)
   #:use-module (guix build-system meson)
@@ -33,13 +34,12 @@
       (version (git-version "0.1.0" revision commit))
       (source
        (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/noctalia-dev/luciole")
-               (commit commit)))
-         (file-name (git-file-name name version))
+         (method url-fetch)
+         (uri (string-append "https://codeload.github.com/noctalia-dev/luciole/tar.gz/"
+                             commit))
+         (file-name (string-append name "-" version ".tar.gz"))
          (sha256
-          (base32 "126vhpaad14yd89wxx74nkjg7b01aqs2q7c8850zlkqczd5lrn5w"))))
+          (base32 "1fax1sb2sx1k4ksc1h0gr6baqa2q659njv9hnc744nirxm68am4w"))))
       (build-system meson-build-system)
       (arguments
        (list
