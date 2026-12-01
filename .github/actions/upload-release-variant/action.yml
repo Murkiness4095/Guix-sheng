@@ -1,0 +1,34 @@
+name: Upload release variant
+description: Verify and attach one image pair and its closures to the release draft
+inputs:
+  layout:
+    description: Image layout
+    required: true
+  desktop:
+    description: Desktop variant
+    required: true
+  version:
+    description: Kernel version
+    required: true
+  revision:
+    description: Release revision
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Verify and upload release ZIPs
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_VERSION: ${{ inputs.version }}
+        RELEASE_REVISION: ${{ inputs.revision }}
+        LAYOUT: ${{ inputs.layout }}
+        DESKTOP: ${{ inputs.desktop }}
+      run: bash scripts/publish-kernel-release.sh upload "$LAYOUT" "$DESKTOP" "$RUNNER_TEMP/SHA256SUMS"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: release-sums-${{ inputs.layout }}-${{ inputs.desktop }}
+        path: ${{ runner.temp }}/SHA256SUMS
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7

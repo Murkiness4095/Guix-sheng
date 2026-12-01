@@ -51,36 +51,8 @@ jobs:
             printf 'version=%s\nrevision=1\n' "$version" >> "$GITHUB_OUTPUT"
           fi
 
-  single:
-    if: needs.plan.outputs.version != ''
-    needs: plan
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [tty, niri, umbriel, kde, gnome]
-    uses: ./.github/workflows/build-single.yml
-    with:
-      image: ${{ matrix.image }}
-      release_build: true
-      auto_login: true
-    secrets: inherit
-
-  dual:
-    if: needs.plan.outputs.version != ''
-    needs: plan
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [tty, niri, umbriel, kde, gnome]
-    uses: ./.github/workflows/build-dual.yml
-    with:
-      image: ${{ matrix.image }}
-      release_build: true
-      auto_login: true
-    secrets: inherit
-
   draft:
-    needs: [plan, single, dual]
+    needs: plan
     if: needs.plan.outputs.version != ''
     runs-on: ubuntu-24.04
     permissions:
@@ -98,41 +70,46 @@ jobs:
       - id: draft
         run: bash scripts/publish-kernel-release.sh draft
 
-  upload:
+  single:
     needs: [plan, draft]
     if: needs.draft.outputs.upload == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        layout: [single, dual]
-        desktop: [tty, niri, umbriel, kde, gnome]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
     permissions:
       actions: read
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-      RELEASE_REVISION: ${{ needs.plan.outputs.revision }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: bash scripts/publish-kernel-release.sh upload "$LAYOUT" "$DESKTOP" "$RUNNER_TEMP/SHA256SUMS"
-        env:
-          LAYOUT: ${{ matrix.layout }}
-          DESKTOP: ${{ matrix.desktop }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-sums-${{ matrix.layout }}-${{ matrix.desktop }}
-          path: ${{ runner.temp }}/SHA256SUMS
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [tty, niri, umbriel, kde, gnome]
+    uses: ./.github/workflows/build-single.yml
+    with:
+      image: ${{ matrix.image }}
+      release_build: true
+      auto_login: true
+      release_version: ${{ needs.plan.outputs.version }}
+      release_revision: ${{ needs.plan.outputs.revision }}
+    secrets: inherit
+
+  dual:
+    needs: [plan, draft]
+    if: needs.draft.outputs.upload == 'true'
+    permissions:
+      actions: read
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [tty, niri, umbriel, kde, gnome]
+    uses: ./.github/workflows/build-dual.yml
+    with:
+      image: ${{ matrix.image }}
+      release_build: true
+      auto_login: true
+      release_version: ${{ needs.plan.outputs.version }}
+      release_revision: ${{ needs.plan.outputs.revision }}
+    secrets: inherit
 
   publish:
-    needs: [plan, upload]
+    needs: [plan, single, dual]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
