@@ -6,7 +6,7 @@ English · [简体中文](./README.md)
 
 Guix-sheng ports GNU Guix System to the Xiaomi Pad 6S Pro 12.4 (sheng). It uses a [pinned board kernel](packages/kernel.scm), U-Boot, and extlinux. The port follows the board implementation in [nixos-sheng](https://github.com/Murkiness4095/nixos-sheng) and uses [debian-sheng](https://github.com/ianchb/debian-sheng) to fill gaps and cross-check device support.
 
-Single-system TTY boot and automatic login have been verified on hardware. A signed niri closure was imported on the tablet and booted as a new system generation. The login fix and the boot menu for older generations still need retesting. See the [peripheral validation record](docs/peripheral-validation.md) for individual device features.
+Single-system TTY boot, automatic login, and manual login have been verified on hardware. A signed niri closure was imported on the tablet and booted as a new system generation. The login fix and the boot menu for older generations still need retesting. See the [peripheral validation record](docs/peripheral-validation.md) for individual device features.
 
 | Task | Guide |
 | --- | --- |

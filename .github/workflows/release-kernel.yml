@@ -46,6 +46,7 @@ jobs:
     with:
       image: ${{ matrix.image }}
       release_build: true
+      auto_login: true
     secrets: inherit
 
   dual:
@@ -59,6 +60,7 @@ jobs:
     with:
       image: ${{ matrix.image }}
       release_build: true
+      auto_login: true
     secrets: inherit
 
   draft:
