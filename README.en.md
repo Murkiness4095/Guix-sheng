@@ -24,7 +24,7 @@ Single-system TTY boot and automatic login have been verified on hardware. A sig
 | `userdata` | `build-single` | `sheng-boot.img` | `single-tty.sparse.img` |
 | `linux` | `build-dual` | `sheng-boot-dual.img` | `dual-tty.sparse.img` |
 
-Open [GitHub Actions](https://github.com/Murkiness4095/Guix-sheng/actions), select the workflow, and run it on `main`. The default manual input, `image=none`, exports a TTY update closure. Select `tty`, `niri`, `kde`, or `gnome` to build a flashable image. Use `tty` for the first device test. Push and PR builds check the system configuration and export closures.
+Open [GitHub Actions](https://github.com/Murkiness4095/Guix-sheng/actions), select the workflow, and run it on `main`. The default manual input, `image=none`, exports a TTY update closure. Select `tty`, `niri`, `umbriel`, `kde`, or `gnome` to build a flashable image. Use `tty` for the first device test. Push and PR builds check the system configuration and export closures.
 
 Manual builds default to the username and initial password `sheng`. Automatic login and peripheral services are enabled by default.
 

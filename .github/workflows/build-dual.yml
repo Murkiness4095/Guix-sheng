@@ -10,7 +10,7 @@ on:
         description: Build an install image, or export only the TTY system closure
         type: choice
         default: none
-        options: [none, tty, niri, kde, gnome]
+        options: [none, tty, niri, umbriel, kde, gnome]
       auto_login:
         description: Log in automatically at boot
         type: boolean
@@ -91,7 +91,7 @@ jobs:
             ~/.config/guix
           key: guix-state-${{ hashFiles('channels.scm') }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name != 'workflow_dispatch' }}
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
@@ -106,7 +106,7 @@ jobs:
             "$GUIX" system image -L . --dry-run "images/$img.scm" 2>&1 | tail -20 || exit 1
           done
         env:
-          IMAGES: ${{ inputs.image && inputs.image != 'none' && format('dual-{0}', inputs.image) || 'dual-tty dual-niri dual-kde dual-gnome' }}
+          IMAGES: ${{ inputs.image && inputs.image != 'none' && format('dual-{0}', inputs.image) || 'dual-tty dual-niri dual-umbriel dual-kde dual-gnome' }}
       - name: Build sheng firmware before the kernel
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel

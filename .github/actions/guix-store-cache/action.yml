@@ -5,7 +5,7 @@ inputs:
     description: Image layout (single or dual)
     required: true
   variant:
-    description: Image variant name (tty, niri, kde, gnome)
+    description: Image variant name (tty, niri, umbriel, kde, gnome)
     required: true
 outputs:
   cache-hit:
