@@ -61,11 +61,34 @@ jobs:
       release_build: true
     secrets: inherit
 
-  publish:
+  draft:
     needs: [plan, single, dual]
     if: needs.plan.outputs.version != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    permissions:
+      contents: write
+    outputs:
+      upload: ${{ steps.draft.outputs.upload }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: draft
+        run: bash scripts/publish-kernel-release.sh draft
+
+  upload:
+    needs: [plan, draft]
+    if: needs.draft.outputs.upload == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        layout: [single, dual]
+        desktop: [tty, niri, umbriel, kde, gnome]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       actions: read
       contents: write
@@ -76,5 +99,32 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify, package and publish the release
-        run: bash scripts/publish-kernel-release.sh
+      - run: bash scripts/publish-kernel-release.sh upload "$LAYOUT" "$DESKTOP" "$RUNNER_TEMP/SHA256SUMS"
+        env:
+          LAYOUT: ${{ matrix.layout }}
+          DESKTOP: ${{ matrix.desktop }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sums-${{ matrix.layout }}-${{ matrix.desktop }}
+          path: ${{ runner.temp }}/SHA256SUMS
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  publish:
+    needs: [plan, upload]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-sums-*
+          path: ${{ runner.temp }}/release-sums
+      - run: bash scripts/publish-kernel-release.sh publish "$RUNNER_TEMP/release-sums"
