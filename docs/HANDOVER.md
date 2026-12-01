@@ -90,3 +90,9 @@ https://github.com/Murkiness4095/Guix-sheng/actions/runs/45039183456 在 Evaluat
 由独立 App 提交。单系统 [#46410339238](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46410339238)
 通过配对镜像检查并上传，双系统 [#46410339173](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46410339173)
 通过并导出更新闭包。GitHub 在两项必需检查通过后自动 squash 合并。实机手动登录待验收。
+
+## 2026-12-01 Noctalia 桌面变体
+
+niri 的默认目录处理器改为 Luciole，新增单、双系统 Umbriel 镜像配置。Umbriel 使用 Noctalia Shell、Luciole 和 Noctalia Greeter，并通过 Umbriel portal 提供桌面集成。依赖来源见 debian-alignment.md。
+
+[单系统 TTY #46630025960](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46630025960) 在提交 `183f654` 关闭自动登录构建成功。同一轮 [镜像归档](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46630025960/artifacts/15478382861) 已核对 `sheng-boot.img` 与 `single-tty.sparse.img`，签名系统闭包也已上传。平板上的 `login:` 和手动登录待验收。niri 和 Umbriel 的 ARM64 镜像构建及实机会话验证待进行。
