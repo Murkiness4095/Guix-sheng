@@ -20,3 +20,5 @@ niri 镜像运行 Noctalia Shell，默认用 Luciole 打开文件夹。Umbriel �
 ## 依赖和设备配置
 
 Umbriel、portal、Noctalia Shell 和 Greeter 使用现有的 midnight 固定提交。Luciole 的配方和源码单独固定，并关闭构建机专用 CPU 优化。两种会话共用 PipeWire 和输入法启动逻辑。Umbriel 请求 `DSI-1` 的 `3048x2032@120` 模式，用户的 `~/.config/umbriel/config.toml` 优先于系统默认配置。 [依赖来源](debian-alignment.md#noctalia-桌面变体)
+
+niri 和 Umbriel 使用关闭在线账号后端的 GVfs，保留回收站、SFTP 和 SMB，省去经该后端引入的 GNOME Online Accounts、Google Drive 和 OneDrive。

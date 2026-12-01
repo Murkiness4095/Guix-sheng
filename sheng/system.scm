@@ -347,6 +347,11 @@ The tty image keeps a text getty from %base-services."
             (list (service power-profiles-daemon-service-type))
             '())
         (if (memq desktop '(niri umbriel))
+            (list (service udisks-service-type)
+                  (service gvfs-service-type
+                           (gvfs-configuration (gvfs luciole-gvfs))))
+            '())
+        (if (memq desktop '(niri umbriel))
             (list (extra-special-file
                    "/etc/xdg/mimeapps.list"
                    (plain-file "sheng-mimeapps.list"

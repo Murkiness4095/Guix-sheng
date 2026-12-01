@@ -2,6 +2,7 @@
 (define-module (packages luciole)
   #:use-module (guix packages)
   #:use-module (guix gexp)
+  #:use-module (guix utils)
   #:use-module (guix download)
   #:use-module ((guix git-download) #:select (git-version))
   #:use-module ((guix licenses)
@@ -25,6 +26,17 @@
   #:use-module (gnu packages stb)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml))
+
+(define-public luciole-gvfs
+  (package
+    (inherit gvfs)
+    (arguments
+     (substitute-keyword-arguments (package-arguments gvfs)
+       ((#:configure-flags flags)
+        #~(append #$flags
+                  '("-Dgoa=false" "-Dgoogle=false" "-Donedrive=false")))))
+    (inputs (modify-inputs (package-inputs gvfs)
+              (delete "gnome-online-accounts" "libgdata" "msgraph")))))
 
 (define-public luciole
   (let ((commit "dacbc1d62c3903723ca8e622bb51ae0a85e47475")
@@ -83,7 +95,7 @@
                     tomlplusplus
                     wayland
                     xz))
-      (propagated-inputs (list gvfs))
+      (propagated-inputs (list luciole-gvfs))
       (home-page "https://noctalia.dev/luciole")
       (synopsis "Wayland-native file manager")
       (description

@@ -137,3 +137,5 @@ niri 系统默认文件管理器改为固定 Guix 频道的 PCManFM-Qt 2.4.0，�
 Umbriel（`d3bff0f`）、其 portal（`5695142`）、Noctalia Shell 和 Greeter 复用固定的 midnight `8e0dc3c5d2942ab3ff0b558c2a1a262ac94fec23`。Luciole 配方取自 midnight `59e22d16b68517b805c0f59a0e5a14f0e9b3f97f`，源码固定为 `dacbc1d62c3903723ca8e622bb51ae0a85e47475`，关闭构建机专用 CPU 优化，以便 CI 产物用于平板。
 
 ARM64 CI 的 Git checkout 失败后，Luciole、Umbriel、Umbriel portal 与 libdisplay-info 改用同一提交或标签的上游源码归档及固定 SHA-256。Umbriel 和 portal 保留 Midnight 的构建配方。
+
+Luciole 的 GVfs 在 niri 和 Umbriel 使用关闭 GOA、Google Drive、OneDrive 后端的变体，继续提供回收站、SFTP、SMB 等后端。GNOME 镜像不使用该变体。

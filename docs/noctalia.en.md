@@ -22,3 +22,5 @@ For an existing Guix installation, use the matching signed system closure to upd
 The existing Midnight pin `8e0dc3c5d2942ab3ff0b558c2a1a262ac94fec23` provides Noctalia Shell, Noctalia Greeter, Umbriel (`d3bff0f`) and its portal (`5695142`). The Luciole recipe comes from Midnight `59e22d16b68517b805c0f59a0e5a14f0e9b3f97f` and pins Luciole source `dacbc1d62c3903723ca8e622bb51ae0a85e47475`. CPU tuning for the build machine is disabled for the tablet build. [Luciole package](../packages/luciole.scm) · [Board alignment record](debian-alignment.md)
 
 The two sessions share the PipeWire and input method startup code. Umbriel also requests the tablet's `3048x2032@120` mode for `DSI-1`. Its user configuration at `~/.config/umbriel/config.toml` takes precedence over the system default.
+
+The niri and Umbriel images use GVfs with its online-account, Google Drive, and OneDrive backends disabled. Trash, SFTP, and SMB remain available.
