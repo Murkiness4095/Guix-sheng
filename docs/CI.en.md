@@ -38,11 +38,11 @@ Pull requests limited to Markdown documentation report both required checks as s
 
 Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.en.md).
 
-Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time disk generation, ext4 extraction, store registration and validation, and sparse conversion separately.
+Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time root filesystem generation, store registration and validation, and sparse conversion separately.
 
 Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. The Git checkout cache is restored only if the pinned Guix profile could not be imported. Temporary Ubuntu package index errors are retried before Guix installation.
 
-Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The packager writes zero-filled ext4 regions as sparse holes, and image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
+Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The built-in images build Guix’s ext4 partition directly. The packager falls back to extracting the ext4 partition from a disk image if it cannot identify the partition derivation. Image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
 
 Guix and kernel updates share one proposal slot. The scheduled run checks Guix first and tries the kernel if no Guix candidate is available. When an automatic update merges, the workflow checks the other dependency against the current default branch. An open update PR keeps its slot and any manual fixes. Manual dispatch can select which dependency to check when the slot is free.
 

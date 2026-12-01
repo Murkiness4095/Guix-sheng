@@ -100,13 +100,17 @@ jobs:
         with:
           layout: single
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
-      - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true' && env.DEPENDENCY_PR != 'true') }}
-        run: |
-          bash scripts/seed-noctalia-greeter.sh
-          "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
       - uses: ./.github/actions/noctalia-store-cache
         if: ${{ (inputs.image == 'niri' || inputs.image == 'umbriel') && steps.store.outputs.cache-hit != 'true' }}
+      - name: Check the greeter package used by the desktop service
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true' && env.DEPENDENCY_PR != 'true') }}
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          if [[ "$IMAGE" != niri && "$IMAGE" != umbriel ]]; then
+            bash scripts/seed-noctalia-greeter.sh
+          fi
+          "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
       - name: Check store registration with the pinned Guix
         run: |
           fixture=$(mktemp -d)
