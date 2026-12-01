@@ -47,5 +47,6 @@ fastboot reboot
 ## 从 Guix 返回 ABL fastboot
 
 运行 `sudo reboot`，在 U-Boot 菜单选择 `Reboot to fastboot (bootloader)`。
-NixOS 的 `systemctl reboot --reboot-argument=bootloader` 属于 systemd
-接口。TTY 镜像预装 ncurses，提供 `clear` 和 `reset`。
+装有新系统世代时，可用 `sudo reboot bootloader` 从 Guix 直接进入 ABL fastboot。
+`sudo reboot recovery` 请求进入 recovery，需要设备上有可启动的 recovery。
+两个命令都会先检查驱动，再通过 Shepherd 正常停止服务。两种重启模式已在单系统 TTY 实机验证。

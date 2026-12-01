@@ -27,3 +27,4 @@ The system expands the ext4 root filesystem to the partition boundary on first b
 4. Record the run, artifacts, and device result. If boot fails, record the last visible menu or log line. [Maintainer handover](HANDOVER.md)
 
 To return to ABL fastboot from Guix, run `sudo reboot` and select **Reboot to fastboot (bootloader)** in U-Boot.
+New system generations support `sudo reboot bootloader` for ABL fastboot and `sudo reboot recovery` for an installed, bootable recovery. Both commands check the driver and shut down through Shepherd. Both modes were verified on a tablet running the single-system TTY image.
