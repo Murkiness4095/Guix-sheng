@@ -1,0 +1,80 @@
+name: Publish kernel release
+on:
+  push:
+    branches: [main]
+    paths: [packages/kernel.scm]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sheng-kernel-release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check whether the kernel version changed
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          version_pattern='s/^  *[(]version "([0-9]+[.][0-9]+[.][0-9]+)-sheng"[)]$/\1/p'
+          version=$(sed -nE "$version_pattern" packages/kernel.scm)
+          previous=$(git show "$BEFORE:packages/kernel.scm" | sed -nE "$version_pattern")
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ && "$previous" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          if [[ "$previous" != "$version" ]]; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+  single:
+    if: needs.plan.outputs.version != ''
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [tty, niri, umbriel, kde, gnome]
+    uses: ./.github/workflows/build-single.yml
+    with:
+      image: ${{ matrix.image }}
+      release_build: true
+    secrets: inherit
+
+  dual:
+    if: needs.plan.outputs.version != ''
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [tty, niri, umbriel, kde, gnome]
+    uses: ./.github/workflows/build-dual.yml
+    with:
+      image: ${{ matrix.image }}
+      release_build: true
+    secrets: inherit
+
+  publish:
+    needs: [plan, single, dual]
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify, package and publish the release
+        run: bash scripts/publish-kernel-release.sh

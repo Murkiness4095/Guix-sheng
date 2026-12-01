@@ -4,6 +4,23 @@ on:
     branches: [main]
     paths: ["images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/noctalia-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-dual.yml"]
   pull_request:
+  workflow_call:
+    inputs:
+      image:
+        type: string
+        required: true
+      release_build:
+        type: boolean
+        required: true
+      auto_login:
+        type: boolean
+      vendor_services:
+        type: boolean
+        default: true
+      desktop_username:
+        type: string
+      desktop_password:
+        type: string
   workflow_dispatch:
     inputs:
       image:
@@ -26,7 +43,7 @@ on:
         description: Login password for the selected root image (visible in run metadata)
         default: sheng
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.image || 'default' }}
+  group: build-dual-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.image || 'default' }}
   cancel-in-progress: true
 jobs:
   classify:
@@ -61,8 +78,8 @@ jobs:
       - name: Write build-time identity settings
         env:
           UNAME: ${{ inputs.desktop_username }}
-          VENDOR_SERVICES: ${{ github.event_name != 'workflow_dispatch' || inputs.vendor_services }}
-          AUTO_LOGIN: ${{ github.event_name != 'workflow_dispatch' || inputs.auto_login }}
+          VENDOR_SERVICES: ${{ (github.event_name != 'workflow_dispatch' && !inputs.release_build) || inputs.vendor_services }}
+          AUTO_LOGIN: ${{ (github.event_name != 'workflow_dispatch' && !inputs.release_build) || inputs.auto_login }}
           UPASS: ${{ inputs.desktop_password }}
         run: |
           uname=${UNAME:-sheng}; pass=${UPASS:-sheng}
@@ -81,7 +98,7 @@ jobs:
           layout: dual
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name == 'push' || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true') }}
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true') }}
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
@@ -104,7 +121,7 @@ jobs:
           path: sheng-boot-dual.img
           key: ${{ steps.boot.outputs.cache-primary-key }}
       - name: Evaluate all images
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && !inputs.release_build
         run: |
           set -o pipefail
           for img in $(echo "$IMAGES"); do
@@ -116,6 +133,9 @@ jobs:
       - name: Build sheng firmware before the kernel
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel
+        with:
+          upload: ${{ (!inputs.release_build) && 'true' || 'false' }}
+          artifact-name: ${{ inputs.release_build && format('sheng-kernel-closure-dual-{0}', inputs.image) || 'sheng-kernel-closure' }}
       - name: Build system closure
         id: system-closure
         env:
@@ -141,7 +161,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ failure() && steps.system-closure.outcome == 'failure' }}
         with:
-          name: sheng-dual-system-build-diagnostics
+          name: sheng-dual-system-build-diagnostics${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
           path: diagnostics/
           retention-days: 7
       - name: Export built store closure
@@ -161,7 +181,7 @@ jobs:
           path: ${{ runner.temp }}/sheng-store
           key: ${{ steps.store.outputs.cache-primary-key }}
       - name: Build all dual-system images
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
+        if: ${{ (github.event_name == 'workflow_dispatch' || inputs.release_build) && inputs.image != 'none' }}
         run: |
           set -e
           for img in $IMAGES; do
@@ -199,14 +219,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ success() }}
         with:
-          name: sheng-dual-closures
+          name: sheng-dual-closures${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
           path: closures/
           compression-level: 0
           retention-days: 30
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || inputs.release_build) && inputs.image != 'none' }}
         with:
-          name: sheng-dual-images
+          name: sheng-dual-images${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
           compression-level: 1
           path: |
             sheng-boot-dual.img
