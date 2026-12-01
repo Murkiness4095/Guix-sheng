@@ -10,9 +10,10 @@ Single-system TTY boot and automatic login have been verified on hardware. A sig
 
 | Task | Guide |
 | --- | --- |
-| First installation and boot chain | [Project documentation](docs/README.md), [single-system installation](docs/boot-chain.md) |
-| Keep an existing Android or NixOS installation | [Dual-boot guide](docs/dual-boot.md) |
-| Update an existing installation or roll back | [Offline updates and rollback](docs/offline-updates.md), [kernel closure](docs/kernel-update.en.md) |
+| First installation and boot chain | [Single-system installation](docs/boot-chain.en.md) |
+| Keep an existing Android or NixOS installation | [Dual-boot guide](docs/dual-boot.en.md) |
+| Update an existing installation or roll back | [Offline updates and rollback](docs/offline-updates.en.md), [kernel closure](docs/kernel-update.en.md) |
+| Install niri or Umbriel | [Noctalia desktops](docs/noctalia.en.md) |
 | Write a custom system configuration | [Minimal example](examples/minimal/README.md) |
 | Build, debug, or maintain the port | [English CI guide](docs/CI.en.md), [development guide](docs/DEVELOPMENT.md), [maintainer handover](docs/HANDOVER.md) |
 | Review upstream differences and outstanding tests | [Upstream alignment](docs/debian-alignment.md), [TODO](TODO.md) |
@@ -30,6 +31,6 @@ Manual builds default to the username and initial password `sheng`. Automatic lo
 
 ## Install or update
 
-For a first installation, use the boot and root images from the same workflow run. Flashing the root image overwrites the target partition. If you are keeping another system, verify the root partition and A/B slot against the [dual-boot guide](docs/dual-boot.md) before flashing. An existing Guix installation can be updated in place with a signed closure built for the same layout.
+For a first installation, use the boot and root images from the same workflow run. Flashing the root image overwrites the target partition. If you are keeping another system, verify the root partition and A/B slot against the [dual-boot guide](docs/dual-boot.en.md) before flashing. An existing Guix installation can be updated in place with a signed closure built for the same layout.
 
 See [LICENSE](LICENSE).

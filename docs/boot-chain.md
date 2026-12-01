@@ -1,5 +1,7 @@
 # extlinux 安装与首启
 
+[English](boot-chain.en.md)
+
 ABL 加载 Android header v2 格式的 `boot.img`，其中包含板级 U-Boot。
 U-Boot 按 GPT 分区名查找根分区，通过
 `/boot/extlinux/extlinux.conf` 加载 Guix store 中的内核、initrd 和

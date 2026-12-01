@@ -13,6 +13,8 @@ Both image workflows run on ARM64. Select the workflow that matches the target r
 
 Run the workflows from [GitHub Actions](https://github.com/Murkiness4095/Guix-sheng/actions). The manual default, `image=none`, exports a TTY update closure. Choose `image=tty` for initial device validation. Use the boot and root images from the same run. The dependency-update image disables automatic login so the device can be tested at the `login:` prompt. Manual builds still enable automatic login by default.
 
+Choose `image=niri` for niri with Luciole or `image=umbriel` for the Umbriel desktop. A successful manual image run publishes `sheng-single-images` or `sheng-dual-images` with the boot and root images, plus the corresponding signed closure artifact. [Noctalia desktop image names](noctalia.en.md)
+
 CI writes the build-time login settings to `images/settings.scm`. A password entered through workflow inputs is visible in run metadata.
 
 `channels.scm` pins Guix and Midnight. CI caches the Guix profile, the kernel, and system store closures separately. Guix recalculates store paths and can reuse matching items from an older cached closure.
@@ -34,4 +36,4 @@ Pull requests limited to Markdown documentation report both required checks as s
 
 ## Troubleshooting
 
-Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.md).
+Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.en.md).
