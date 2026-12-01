@@ -43,3 +43,7 @@ Image jobs restore their store cache before the desktop checks. A desktop cache 
 Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. The Git checkout cache is restored only if the pinned Guix profile could not be imported. Temporary Ubuntu package index errors are retried before Guix installation.
 
 Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The packager writes zero-filled ext4 regions as sparse holes, and image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
+
+Guix and kernel updates share one proposal slot. The scheduled run checks Guix first and tries the kernel if no Guix candidate is available. When an automatic update merges, the workflow checks the other dependency against the current default branch. An open update PR keeps its slot and any manual fixes. Manual dispatch can select which dependency to check when the slot is free.
+
+Ordinary PRs run the explicit Greeter and peripheral package builds when the changed files affect them. Both required ARM64 checks and their system evaluation remain in place.

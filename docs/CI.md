@@ -45,3 +45,7 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 同一桌面变体的单、双系统共用一份系统缓存。niri 和 Umbriel 另共用一份 Noctalia 包归档。仅固定 Guix profile 导入失败或未命中时恢复 Git checkout 缓存。Ubuntu 软件包索引临时错误会在安装 Guix 前重试。
 
 手动构建通过实际构建验证所选镜像，push 和 PR 保留镜像 dry-run 检查。提取 ext4 时用稀疏文件表示全零区块，镜像上传使用 ZIP level 1。内核和 Guix profile 的缓存输出及公钥匹配时直接复用签名归档。
+
+Guix 和内核更新共用一个候选名额。定时任务先检查 Guix，没有候选再检查内核。自动更新 PR 合并后，工作流从最新默认分支检查另一项。已有更新 PR 时保留其候选及手工修正。名额空闲时，手动触发可指定要检查的依赖。
+
+普通 PR 按改动范围运行 Greeter 和外设包的专项构建。两项必需的 ARM64 检查及系统求值继续执行。

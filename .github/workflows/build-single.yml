@@ -84,7 +84,7 @@ jobs:
           layout: single
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true') }}
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name == 'push' || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true' && env.DEPENDENCY_PR != 'true') }}
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
@@ -141,7 +141,7 @@ jobs:
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel
       - name: Build peripheral packages
-        if: ${{ github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true' }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'pull_request' && env.DEPENDENCY_PR != 'true' && needs.classify.outputs.peripherals-changed == 'true') }}
         run: |
           scripts/ci-guix-build.sh build -L . --keep-going \
             -e '(@ (packages peripherals) alsa-ucm-sheng)' \

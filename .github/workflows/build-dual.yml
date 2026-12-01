@@ -81,7 +81,7 @@ jobs:
           layout: dual
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name != 'workflow_dispatch' }}
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name == 'push' || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true') }}
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
