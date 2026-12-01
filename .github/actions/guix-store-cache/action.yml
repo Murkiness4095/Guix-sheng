@@ -9,7 +9,7 @@ inputs:
     required: true
 outputs:
   cache-hit:
-    value: ${{ steps.cache.outputs.cache-hit }}
+    value: ${{ steps.cache.outputs.cache-hit == 'true' && steps.import.outcome == 'success' }}
   cache-primary-key:
     value: ${{ steps.cache.outputs.cache-primary-key }}
 runs:
@@ -27,11 +27,13 @@ runs:
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
           sheng-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
     - name: Import cached store closure
+      id: import
       if: steps.cache.outputs.cache-matched-key != ''
+      continue-on-error: true
       shell: bash
       run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-store"
     - name: Restore common store items from TTY
-      if: inputs.variant != 'tty' && steps.cache.outputs.cache-matched-key == ''
+      if: inputs.variant != 'tty' && steps.import.outcome != 'success'
       uses: actions/cache/restore@v4
       id: base
       with:
@@ -44,5 +46,6 @@ runs:
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-
     - name: Import the common store items
       if: steps.base.outputs.cache-matched-key != ''
+      continue-on-error: true
       shell: bash
       run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-tty-store"

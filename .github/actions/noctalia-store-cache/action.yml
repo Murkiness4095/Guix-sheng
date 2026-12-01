@@ -9,15 +9,18 @@ runs:
         path: ${{ runner.temp }}/sheng-noctalia
         key: sheng-noctalia-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('channels.scm', 'packages/luciole.scm') }}
     - name: Import shared Noctalia packages
+      id: import
       if: steps.cache.outputs.cache-hit == 'true'
+      continue-on-error: true
       shell: bash
       run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-noctalia"
     - name: Build shared Noctalia packages
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.import.outcome != 'success'
       id: build
       shell: bash
       run: |
         set -euo pipefail
+        bash scripts/seed-noctalia-greeter.sh
         paths=$("$GUIX" build -L . \
           -e '(@ (packages luciole) luciole)' \
           -e '(@ (midnight packages noctalia) noctalia)' \

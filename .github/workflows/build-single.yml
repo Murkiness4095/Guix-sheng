@@ -106,13 +106,17 @@ jobs:
         with:
           layout: single
           variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
-      - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true' && env.DEPENDENCY_PR != 'true') }}
-        run: |
-          bash scripts/seed-noctalia-greeter.sh
-          "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
       - uses: ./.github/actions/noctalia-store-cache
         if: ${{ (inputs.image == 'niri' || inputs.image == 'umbriel') && steps.store.outputs.cache-hit != 'true' }}
+      - name: Check the greeter package used by the desktop service
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true' && env.DEPENDENCY_PR != 'true') }}
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          if [[ "$IMAGE" != niri && "$IMAGE" != umbriel ]]; then
+            bash scripts/seed-noctalia-greeter.sh
+          fi
+          "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
       - name: Check store registration with the pinned Guix
         run: |
           fixture=$(mktemp -d)
@@ -261,14 +265,35 @@ jobs:
               scripts/export-closure.sh "$system" "closures/$img.nar.zst" > "closures/$img.system"
             fi
           done
-          profile=$(dirname "$(dirname "$GUIX")")
-          test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
-          bash scripts/export-ci-guix-profile.sh "$profile" "closures/guix-$(basename "$profile").nar.zst"
+          if [[ "$RELEASE_BUILD" != true ]]; then
+            profile=$(dirname "$(dirname "$GUIX")")
+            test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
+            bash scripts/export-ci-guix-profile.sh "$profile" "closures/guix-$(basename "$profile").nar.zst"
+          fi
           sudo cat /etc/guix/signing-key.pub > closures/signing-key.pub
           (cd closures && sha256sum ./*.nar.zst > SHA256SUMS)
           ls -lh closures
         env:
+          RELEASE_BUILD: ${{ inputs.release_build }}
           IMAGES: ${{ inputs.image && format('single-{0}', inputs.image) || 'single-tty' }}
+      - name: Export the release Guix profile once
+        if: inputs.release_build && inputs.image == 'tty'
+        run: |
+          set -euo pipefail
+          mkdir release-guix-profile
+          profile=$(dirname "$(dirname "$GUIX")")
+          test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
+          bash scripts/export-ci-guix-profile.sh "$profile" "release-guix-profile/guix-$(basename "$profile").nar.zst"
+          cp closures/signing-key.pub release-guix-profile/
+          (cd release-guix-profile && sha256sum ./*.nar.zst > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: inputs.release_build && inputs.image == 'tty'
+        with:
+          name: sheng-release-guix-profile
+          path: release-guix-profile/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: ${{ success() }}
         with:

@@ -44,6 +44,7 @@ cat flash-linux-gnome.zip.part-* > flash-linux-gnome.zip
 unzip flash-linux-gnome.zip
 \`\`\`
 
+固定频道 Guix profile 可单独下载 · Pinned Guix profile: `sheng-guix-profile.zip`.
 独立内核闭包 · Standalone kernel closure: \`sheng-kernel-closure.zip\`.
 内核提交 · Kernel commit: \`$kernel_commit\`.
 构建提交 · Build commit: \`$revision\`. [CI]($url/actions/runs/$run)
@@ -92,7 +93,7 @@ upload_variant() {
     partition=linux
     boot=sheng-boot-dual.img
   fi
-  local root="$variant.sparse.img"
+  local profile_entry root="$variant.sparse.img"
   local image="flash-$partition-$desktop.zip" closure="closure-$partition-$desktop.zip"
   cd "$stage"
   : > "$sums"
@@ -116,6 +117,14 @@ upload_variant() {
   upload_zip "$closure"
 
   if [[ "$variant" == single-tty ]]; then
+    download_zip sheng-release-guix-profile sheng-guix-profile.zip
+    unzip -q sheng-guix-profile.zip -d profile
+    profile_entry=$(unzip -Z1 sheng-guix-profile.zip | grep -E '^guix-[0-9a-z]{32}-profile\.nar\.zst$')
+    test -s "profile/$profile_entry"
+    test -s profile/signing-key.pub
+    (cd profile && sha256sum -c SHA256SUMS)
+    upload_zip sheng-guix-profile.zip
+
     download_zip sheng-kernel-closure-single-tty sheng-kernel-closure.zip
     unzip -q sheng-kernel-closure.zip -d kernel
     (cd kernel && sha256sum -c SHA256SUMS)

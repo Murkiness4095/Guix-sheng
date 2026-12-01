@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a sheng disk image and extract the raw ext4 root partition.
+# Build a sheng ext4 root image and validate it before sparse conversion.
 # Usage: scripts/build-image.sh images/single-tty.scm [out-prefix]
 set -euo pipefail
 GUIX=${GUIX:-guix}
@@ -10,38 +10,62 @@ prefix=${2:-$(basename "$src" .scm)}
 phase_start=$SECONDS
 stdout=$(mktemp)
 trap 'rm -f -- "$stdout"' EXIT
-if ! "$GUIX" system image --fallback --verbosity=2 -L "$repo" "$src" \
-       2>&1 >"$stdout" | tee "$prefix.err" >&2; then
-  echo "guix system image failed: $src" >&2
-  tail -60 "$prefix.err" >&2
-  while IFS= read -r logfile; do
-    if test -r "$logfile"; then
-      echo "Build log: $logfile" >&2
-      gzip -dc -- "$logfile" | tail -120 >&2 || true
-    elif [[ ${GITHUB_ACTIONS:-} == true ]]; then
-      sudo gzip -dc -- "$logfile" | tail -120 >&2 || true
-    fi
-  done < <(grep "View build log at" "$prefix.err" | grep -oE "/var/log/guix/drvs/[[:alnum:]/_.-]+\.drv\.gz" | sort -u)
-  exit 1
+build_image() {
+  if ! "$@" 2>&1 >"$stdout" | tee -a "$prefix.err" >&2; then
+    echo "Guix image build failed: $src" >&2
+    tail -60 "$prefix.err" >&2
+    while IFS= read -r logfile; do
+      if test -r "$logfile"; then
+        echo "Build log: $logfile" >&2
+        gzip -dc -- "$logfile" | tail -120 >&2 || true
+      elif [[ ${GITHUB_ACTIONS:-} == true ]]; then
+        sudo gzip -dc -- "$logfile" | tail -120 >&2 || true
+      fi
+    done < <(grep "View build log at" "$prefix.err" | grep -oE "/var/log/guix/drvs/[[:alnum:]/_.-]+\.drv\.gz" | sort -u)
+    exit 1
+  fi
+}
+
+: > "$prefix.err"
+image_command=("$GUIX" system image --fallback --verbosity=2 -L "$repo")
+partition_drv=
+source_path=$(realpath -- "$src")
+if [[ "$source_path" == "$repo"/images/* &&
+      "${source_path#"$repo"/images/}" =~ ^(single|dual)-(tty|niri|umbriel|kde|gnome)[.]scm$ ]]; then
+  build_image "${image_command[@]}" --derivation "$src"
+  disk_drv=$(tail -n 1 "$stdout")
+  # Fall back to the disk path if a Guix update changes the derivation graph.
+  if [[ "$disk_drv" == /gnu/store/*-disk-image.drv ]]; then
+    partition_drv=$("$GUIX" repl "$repo/scripts/root-partition-derivation.scm" "$disk_drv") || partition_drv=
+  fi
 fi
-echo "Guix disk generation: $((SECONDS - phase_start)) s"
-phase_start=$SECONDS
-disk=$(tail -n 1 "$stdout")
-test -f "$disk" || { echo "no disk image from guix: $disk" >&2; exit 1; }
-echo "disk image: $disk"
-# Read the actual partition layout. genimage may align it differently.
-layout=$(LC_ALL=C parted -sm "$disk" unit B print)
-root=$(printf '%s\n' "$layout" | awk -F: '$1 ~ /^[0-9]+$/ && $5 == "ext4" {print $2, $4}')
-if [[ ! "$root" =~ ^([0-9]+)B[[:space:]]+([0-9]+)B$ ]]; then
-  echo "Expected exactly one ext4 partition in $disk" >&2
-  printf '%s\n' "$layout" >&2
-  exit 1
+
+if [[ "$partition_drv" == /gnu/store/*-partition.img.drv ]]; then
+  build_image "$GUIX" build --fallback --verbosity=2 "$partition_drv"
+  raw=$(tail -n 1 "$stdout")
+  test -f "$raw" || { echo "no ext4 partition image from Guix: $raw" >&2; exit 1; }
+  cp --reflink=auto --sparse=always -- "$raw" "$prefix.ext4"
+  chmod u+w "$prefix.ext4"
+  echo "Guix ext4 generation and copy: $((SECONDS - phase_start)) s"
+else
+  build_image "${image_command[@]}" "$src"
+  echo "Guix disk generation: $((SECONDS - phase_start)) s"
+  phase_start=$SECONDS
+  disk=$(tail -n 1 "$stdout")
+  test -f "$disk" || { echo "no disk image from Guix: $disk" >&2; exit 1; }
+  echo "disk image: $disk"
+  # Read the actual partition layout. genimage may align it differently.
+  layout=$(LC_ALL=C parted -sm "$disk" unit B print)
+  root=$(printf '%s\n' "$layout" | awk -F: '$1 ~ /^[0-9]+$/ && $5 == "ext4" {print $2, $4}')
+  if [[ ! "$root" =~ ^([0-9]+)B[[:space:]]+([0-9]+)B$ ]]; then
+    echo "Expected exactly one ext4 partition in $disk" >&2
+    printf '%s\n' "$layout" >&2
+    exit 1
+  fi
+  dd if="$disk" of="$prefix.ext4" bs=4M skip="${BASH_REMATCH[1]}" count="${BASH_REMATCH[2]}" \
+    iflag=skip_bytes,count_bytes conv=sparse status=progress
+  echo "Ext4 extraction: $((SECONDS - phase_start)) s"
 fi
-start=${BASH_REMATCH[1]}
-size=${BASH_REMATCH[2]}
-dd if="$disk" of="$prefix.ext4" bs=4M skip="$start" count="$size" \
-  iflag=skip_bytes,count_bytes conv=sparse status=progress
-echo "Ext4 extraction: $((SECONDS - phase_start)) s"
 phase_start=$SECONDS
 config=$(debugfs -R 'cat /boot/extlinux/extlinux.conf' "$prefix.ext4")
 menu=$(debugfs -R 'cat /boot/sheng-bootmenu.env' "$prefix.ext4")

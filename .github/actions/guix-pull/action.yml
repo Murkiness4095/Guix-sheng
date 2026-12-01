@@ -8,9 +8,17 @@ runs:
       with:
         path: ${{ runner.temp }}/sheng-guix-profile
         key: sheng-guix-profile-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('channels.scm') }}
+    - name: Recover the pinned profile from the published release
+      id: release
+      if: steps.cache.outputs.cache-hit != 'true'
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: timeout 120 bash scripts/seed-guix-profile-from-release.sh "$RUNNER_TEMP/sheng-guix-profile"
     - name: Import pinned Guix profile
       id: restore
-      if: steps.cache.outputs.cache-hit == 'true'
+      if: steps.cache.outputs.cache-hit == 'true' || steps.release.outcome == 'success'
       shell: bash
       run: |
         set -o pipefail

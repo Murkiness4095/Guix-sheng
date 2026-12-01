@@ -8,4 +8,5 @@ test -f "$dir/store.nar.zst" || { echo "no store archive in $dir" >&2; exit 1; }
 if ! { sudo "$GUIX" archive --authorize < "$dir/signing.pub" &&
        zstd -dc "$dir/store.nar.zst" | "$GUIX" archive --import; }; then
   echo "::warning::cached store import failed; rebuilding from substitutes"
+  exit 1
 fi
