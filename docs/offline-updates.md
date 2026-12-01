@@ -17,7 +17,7 @@ sudo guix archive --authorize < signing-key.pub &&
 zstd -dc single-niri.nar.zst | sudo guix archive --import
 ```
 
-如需 CI 使用的固定频道 Guix，可另外导入同包中的 `guix-*.nar.zst`。导入只把对象加入 store。切换命令由哪个 Guix profile 执行，仍取决于调用时使用的可执行文件。使用固定公钥时，在 CI 配置 `GUIX_ARCHIVE_SIGNING_KEY` 和 `GUIX_ARCHIVE_SIGNING_KEY_PUB`。
+如需 CI 使用的固定频道 Guix，可从 Release 的 `sheng-guix-profile.zip` 或普通 CI 闭包中获取 `guix-*.nar.zst` 并导入。导入只把对象加入 store。切换命令由哪个 Guix profile 执行，仍取决于调用时使用的可执行文件。使用固定公钥时，在 CI 配置 `GUIX_ARCHIVE_SIGNING_KEY` 和 `GUIX_ARCHIVE_SIGNING_KEY_PUB`。
 
 ## 切换系统世代
 

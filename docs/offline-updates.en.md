@@ -15,7 +15,7 @@ sudo guix archive --authorize < signing-key.pub &&
 zstd -dc single-umbriel.nar.zst | sudo guix archive --import
 ```
 
-The separate `guix-*.nar.zst` contains the pinned Guix profile used in CI. Importing it adds that profile to the store. Choose the executable explicitly when switching generations. [Kernel-only closure](kernel-update.en.md)
+The `guix-*.nar.zst` in the release’s `sheng-guix-profile.zip` or the regular CI bundle contains the pinned Guix profile used in CI. Importing it adds that profile to the store. Choose the executable explicitly when switching generations. [Kernel-only closure](kernel-update.en.md)
 
 ## Switch and roll back
 
