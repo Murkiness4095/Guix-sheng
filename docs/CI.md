@@ -41,3 +41,5 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 涉及板级配置或补丁差异时同步更新 [debian-alignment.md](debian-alignment.md)。
 
 镜像任务先恢复 store 缓存再检查桌面包。桌面缓存未命中时可导入 TTY 闭包来复用公共项。开机镜像按布局单独缓存。系统闭包在镜像封装前签名并缓存，开机系统路径相同时直接复用为更新归档。镜像日志分别记录整盘生成、ext4 提取、store 注册与校验、sparse 转换耗时。
+
+同一桌面变体的单、双系统共用一份系统缓存。niri 和 Umbriel 另共用一份 Noctalia 包归档。仅固定 Guix profile 导入失败或未命中时恢复 Git checkout 缓存。Ubuntu 软件包索引临时错误会在安装 Guix 前重试。

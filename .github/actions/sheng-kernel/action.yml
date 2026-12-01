@@ -46,6 +46,7 @@ runs:
     - uses: actions/upload-artifact@v4
       with:
         name: sheng-kernel-closure
+        compression-level: 0
         path: |
           ${{ runner.temp }}/sheng-kernel/kernel.nar.zst
           ${{ runner.temp }}/sheng-kernel/signing.pub

@@ -2,7 +2,7 @@ name: build-single
 on:
   push:
     branches: [main]
-    paths: ["examples/minimal/**", "images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-single.yml"]
+    paths: ["examples/minimal/**", "images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/noctalia-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-single.yml"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -45,7 +45,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Guix and image tools
         run: |
-          sudo apt-get update
+          update_packages() { sudo apt-get -o Acquire::Retries=3 update; }
+          update_packages || { sleep 5; update_packages; } || { sleep 15; update_packages; }
           sudo apt-get install -y wget parted dosfstools mtools e2fsprogs android-sdk-libsparse-utils zstd
           wget https://guix.gnu.org/install.sh -O /tmp/guix-install.sh
           yes | sudo bash /tmp/guix-install.sh
@@ -76,23 +77,7 @@ jobs:
           vendor_services='#f'
           if [[ "$VENDOR_SERVICES" == true ]]; then vendor_services='#t'; fi
           printf '(define sheng-enable-vendor-services? %s)\n' "$vendor_services" >> images/settings.scm
-      - name: Restore Guix state
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.cache/guix
-            ~/.config/guix
-          key: guix-state-${{ hashFiles('channels.scm') }}
       - uses: ./.github/actions/guix-pull
-      - name: Save Guix state
-        if: ${{ github.event_name != 'pull_request' }}
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.cache/guix
-            ~/.config/guix
-          key: guix-state-${{ hashFiles('channels.scm') }}
       - uses: ./.github/actions/guix-store-cache
         id: store
         with:
@@ -103,6 +88,8 @@ jobs:
         run: |
           bash scripts/seed-noctalia-greeter.sh
           "$GUIX" build -e '(@ (midnight packages noctalia-greeter) noctalia-greeter)'
+      - uses: ./.github/actions/noctalia-store-cache
+        if: ${{ (inputs.image == 'niri' || inputs.image == 'umbriel') && steps.store.outputs.cache-hit != 'true' }}
       - name: Check store registration with the pinned Guix
         run: |
           fixture=$(mktemp -d)
