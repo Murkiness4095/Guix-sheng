@@ -110,3 +110,14 @@ niri 的默认目录处理器改为 Luciole，新增单、双系统 Umbriel 镜�
 单系统 TTY 构建通过，产出签名闭包和配对镜像。通过 USB 串口传入、校验并导入闭包。现有 Guix 的引导模块发现报 `sheng-extlinux: no such bootloader`，本次沿用根分区和内核设置新增第 2 世代启动项，保留第 1 世代作为回退。
 
 实机启动闭包中的第 2 世代后，成功进入 ABL fastboot，主机查询返回 `product: sheng` 和 `is-userspace: no`，并通过 `fastboot reboot` 返回 Guix。随后成功进入 recovery，`adb devices -l` 显示状态 `recovery` 和设备 `sheng`。单、双系统的 TTY、niri、Umbriel、KDE、GNOME 共用此服务。
+
+## 2026-12-02 桌面镜像 CI 优化复测
+
+在 `a2c8bb5` 的 [双系统 KDE](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46743661160) 和 [单系统 GNOME](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46743660828) 构建中，Guix profile、桌面 store、内核和开机镜像均从缓存恢复。两个构建均直接生成 ext4，通过 store 注册和文件系统校验，并上传各自的配对镜像和签名闭包。
+
+| 镜像 | r2 构建任务 | 复测构建任务 | 复测系统闭包 | 复测镜像封装 |
+| --- | ---: | ---: | ---: | ---: |
+| 双系统 KDE | 39 分 21 秒 | 19 分 24 秒 | 41 秒 | 10 分 20 秒 |
+| 单系统 GNOME | 34 分 14 秒 | 18 分 10 秒 | 22 秒 | 9 分 38 秒 |
+
+r2 的桌面 store 未命中，复测恢复了旧版桌面缓存，因此总时间差包含缓存和封装两项收益。计时仅覆盖镜像任务。桌面实机启动仍待验证。
