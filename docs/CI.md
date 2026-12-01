@@ -2,7 +2,7 @@
 
 [English CI guide](CI.en.md)
 
-`build-single` 对应 `userdata`，`build-dual` 对应 `linux`。两条工作流均使用 ARM64 runner。自动运行求值四种镜像声明并构建 TTY 系统闭包。单系统工作流另外检查个人配置样板和外设包，双系统工作流验证自身配置。手动运行默认 `image=none`，只导出 TTY 更新闭包。显式选择镜像时，先构建该系统闭包，再封装可刷 rootfs。自动运行和手动运行使用不同并发组。
+`build-single` 对应 `userdata`，`build-dual` 对应 `linux`。两条工作流均使用 ARM64 runner。自动运行求值镜像声明并构建 TTY 系统闭包。单系统工作流另外检查个人配置样板和外设包，双系统工作流验证自身配置。手动运行默认 `image=none`，只导出 TTY 更新闭包。显式选择镜像时，先构建该系统闭包，再封装可刷 rootfs。自动运行和手动运行使用不同并发组。手动选择 `image=niri` 或 `image=umbriel` 可构建相应的桌面镜像。 [Noctalia 桌面产物](noctalia.md)
 
 `channels.scm` 固定 Guix 和 midnight。缓存分别保存已编译的 Guix profile、板级内核和系统 store 闭包。系统闭包的精确键按架构、变体、布局和源码区分。精确键未命中时，依次尝试同布局旧缓存、另一布局的同变体缓存、旧版共享缓存。Guix 按当前声明计算 store 路径并复用匹配的项。系统闭包已构建成功而镜像封装失败时，仍可保存已完成的闭包缓存。
 
@@ -39,3 +39,13 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 构建失败时保留 PR，从第一处失败排查。实机 `login:` 结果单独记入交接记录。
 纯 Markdown 文档 PR 会报告两项必需检查为跳过，依赖、脚本和工作流改动仍跑 ARM64 构建。
 涉及板级配置或补丁差异时同步更新 [debian-alignment.md](debian-alignment.md)。
+
+镜像任务先恢复 store 缓存再检查桌面包。桌面缓存未命中时可导入 TTY 闭包来复用公共项。开机镜像按布局单独缓存。系统闭包在镜像封装前签名并缓存，开机系统路径相同时直接复用为更新归档。镜像日志分别记录整盘生成、ext4 提取、store 注册与校验、sparse 转换耗时。
+
+同一桌面变体的单、双系统共用一份系统缓存。niri 和 Umbriel 另共用一份 Noctalia 包归档。仅固定 Guix profile 导入失败或未命中时恢复 Git checkout 缓存。Ubuntu 软件包索引临时错误会在安装 Guix 前重试。
+
+手动构建通过实际构建验证所选镜像，push 和 PR 保留镜像 dry-run 检查。提取 ext4 时用稀疏文件表示全零区块，镜像上传使用 ZIP level 1。内核和 Guix profile 的缓存输出及公钥匹配时直接复用签名归档。
+
+Guix 和内核更新共用一个候选名额。定时任务先检查 Guix，没有候选再检查内核。自动更新 PR 合并后，工作流从最新默认分支检查另一项。已有更新 PR 时保留其候选及手工修正。名额空闲时，手动触发可指定要检查的依赖。
+
+普通 PR 按改动范围运行 Greeter 和外设包的专项构建。两项必需的 ARM64 检查及系统求值继续执行。

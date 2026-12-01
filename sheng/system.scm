@@ -19,7 +19,7 @@
   #:use-module ((gnu packages fonts) #:select (font-google-noto-sans-cjk))
   #:use-module ((gnu packages gnome) #:select (adwaita-icon-theme))
   #:use-module (gnu packages linux)
-  #:use-module ((gnu packages lxqt) #:select (pcmanfm-qt))
+  #:use-module ((gnu packages freedesktop) #:select (xdg-desktop-portal xdg-desktop-portal-gtk))
   #:use-module ((gnu packages qt) #:select (qtwayland))
   #:use-module ((gnu packages glib) #:select (dbus))
   #:use-module ((gnu packages ncurses) #:select (ncurses))
@@ -43,6 +43,8 @@
   #:use-module (modules internal-storage)
   #:use-module (modules sheng-bootloader)
   #:use-module (packages kernel)
+  #:use-module (packages luciole)
+  #:use-module (packages sheng-umbriel)
   #:use-module (packages sheng-niri)
   #:use-module (packages sheng-sddm)
   #:use-module (packages firmware)
@@ -160,7 +162,9 @@
            (initial-session-user (and auto-login? username))
            (initial-session-command
             (greetd-user-session
-             (command sheng-niri-session)
+             (command (if (eq? desktop 'umbriel)
+                          (file-append umbriel "/bin/start-umbriel")
+                          sheng-niri-session))
              (xdg-session-type "wayland")))
            (default-session-command
             (greetd-noctalia-greeter-session
@@ -173,7 +177,7 @@
 
 (define (sheng-login-services desktop auto-login? username)
   "Return the display manager for DESKTOP.
-KDE and GNOME use their own greeters; niri sessions use the noctalia greeter.
+KDE and GNOME use their own greeters; niri and Umbriel use the Noctalia greeter.
 The tty image keeps a text getty from %base-services."
   (case desktop
     ((kde)
@@ -187,7 +191,7 @@ The tty image keeps a text getty from %base-services."
                     (gdm-configuration
                      (auto-login? auto-login?)
                      (default-user (and auto-login? username))))))
-    ((niri)
+    ((niri umbriel)
      (list (service noctalia-greeter-service-type)
            (service greetd-service-type (sheng-greetd-config desktop auto-login? username))))
     (else '())))
@@ -195,7 +199,7 @@ The tty image keeps a text getty from %base-services."
 (define* (sheng-os #:key (desktop 'tty) (hostname "guix") (root-label "linux")
                    (username "sheng") (password-hash #f)
                    (auto-login? #t) (vendor-services? #f))
-  "Return an <operating-system>.  DESKTOP: tty, kde, gnome, niri."
+  "Return an <operating-system>.  DESKTOP: tty, kde, gnome, niri, umbriel."
   (let* ((desktop-service
           (case desktop
             ((kde) (list (service plasma-desktop-service-type)))
@@ -203,49 +207,70 @@ The tty image keeps a text getty from %base-services."
             (else '())))
          (session-pkgs
           (case desktop
-            ((niri) (list niri noctalia fuzzel pcmanfm-qt adwaita-icon-theme
+            ((niri) (list niri noctalia fuzzel luciole adwaita-icon-theme
                           qtwayland xwayland-satellite
                           (sheng-niri-desktop "niri-sheng"
                                               sheng-niri-session)))
+            ((umbriel) (list umbriel noctalia luciole adwaita-icon-theme
+                             qtwayland dbus xdg-desktop-portal xdg-desktop-portal-gtk
+                             xdg-desktop-portal-umbriel))
             (else '())))
+         (wayland-startup
+           (program-file
+            "sheng-wayland-startup"
+            #~(begin
+                (define (spawn program . arguments)
+                  (when (zero? (primitive-fork))
+                    (apply execl program program arguments)))
+                (spawn #$(file-append pipewire "/bin/pipewire"))
+                (let wait ((attempts 50))
+                  (unless (or (zero? attempts)
+                              (file-exists?
+                               (string-append (getenv "XDG_RUNTIME_DIR")
+                                              "/pipewire-0")))
+                    (usleep 100000)
+                    (wait (- attempts 1))))
+                (spawn #$(file-append pipewire "/bin/pipewire-pulse"))
+                (spawn #$(file-append wireplumber "/bin/wireplumber"))
+                (unless (member "--home" (cdr (command-line)))
+                  (spawn #$(file-append noctalia "/bin/noctalia"))
+                  (spawn #$(file-append fcitx5 "/bin/fcitx5")))
+                #$(if vendor-services?
+                      #~(begin
+                          (spawn #$(file-append sheng-pen-status "/bin/xiaomi-pen-status"))
+                          (spawn #$(file-append sheng-keyboard-helper
+                                               "/libexec/xiaomi-sheng-keyboard-helper")
+                                 "--micmute"))
+                      #~#t))))
          (noctalia-config
-          (if (eq? desktop 'niri)
-              (list (extra-special-file
-                     "/etc/sheng/niri-noctalia.kdl"
-                     (mixed-text-file
-                      "niri-noctalia.kdl"
-                      "include \""
-                      (file-append niri-default-config "/share/niri/default-config.kdl")
-                      "\"\noutput \"DSI-1\" { mode \"3048x2032@120\"; }\n"
-                      "spawn-at-startup \"/etc/sheng/niri-startup\"\n"))
-                    (extra-special-file "/etc/sheng/niri-startup"
-                      (program-file
-                       "sheng-niri-startup"
-                       #~(begin
-                           (define (spawn program . arguments)
-                             (when (zero? (primitive-fork))
-                               (apply execl program program arguments)))
-                           (spawn #$(file-append pipewire "/bin/pipewire"))
-                           (let wait ((attempts 50))
-                             (unless (or (zero? attempts)
-                                         (file-exists?
-                                          (string-append (getenv "XDG_RUNTIME_DIR")
-                                                         "/pipewire-0")))
-                               (usleep 100000)
-                               (wait (- attempts 1))))
-                           (spawn #$(file-append pipewire "/bin/pipewire-pulse"))
-                           (spawn #$(file-append wireplumber "/bin/wireplumber"))
-                           (unless (member "--home" (cdr (command-line)))
-                             (spawn #$(file-append noctalia "/bin/noctalia"))
-                             (spawn #$(file-append fcitx5 "/bin/fcitx5")))
-                           #$(if vendor-services?
-                                 #~(begin
-                                     (spawn #$(file-append sheng-pen-status "/bin/xiaomi-pen-status"))
-                                     (spawn #$(file-append sheng-keyboard-helper
-                                                          "/libexec/xiaomi-sheng-keyboard-helper")
-                                            "--micmute"))
-                                 #~#t)))))
-              '()))
+          (case desktop
+            ((niri)
+             (list (extra-special-file
+                    "/etc/sheng/niri-noctalia.kdl"
+                    (mixed-text-file
+                     "niri-noctalia.kdl"
+                     "include \""
+                     (file-append niri-default-config "/share/niri/default-config.kdl")
+                     "\"\noutput \"DSI-1\" { mode \"3048x2032@120\"; }\n"
+                     "spawn-at-startup \"/etc/sheng/niri-startup\"\n"))
+                   (extra-special-file "/etc/sheng/niri-startup"
+                                       wayland-startup)))
+            ((umbriel)
+             (list (extra-special-file
+                    "/etc/xdg/umbriel/config.toml"
+                    (mixed-text-file
+                     "sheng-umbriel.toml"
+                     "[include]\nfiles = [\""
+                     (file-append umbriel "/share/umbriel/config.toml")
+                     "\"]\n[general]\nautostart = [\""
+                     wayland-startup
+                     "\"]\n[output.DSI-1]\nmode = \"3048x2032@120\"\n"))
+                   (extra-special-file
+                    "/etc/xdg/xdg-desktop-portal/umbriel-portals.conf"
+                    (plain-file
+                     "sheng-umbriel-portals.conf"
+                     "[preferred]\ndefault=umbriel;gtk\norg.freedesktop.impl.portal.FileChooser=luciole;gtk\n"))))
+            (else '())))
          (browser (if (eq? desktop 'tty) '() (list librewolf))))
     (operating-system
       (host-name hostname)
@@ -288,7 +313,7 @@ The tty image keeps a text getty from %base-services."
                             (list alacritty kitty sheng-zed sheng-vscode brightnessctl font-google-noto-sans-cjk
                                   fcitx5 fcitx5-chinese-addons fcitx5-rime
                                   fcitx5-configtool fcitx5-gtk fcitx5-gtk4 fcitx5-qt))
-                        (if (memq desktop '(tty niri kde gnome))
+                        (if (memq desktop '(tty niri umbriel kde gnome))
                             (list fastfetch-minimal)
                             '())
                         (if (and vendor-services? (not (eq? desktop 'tty)))
@@ -318,14 +343,19 @@ The tty image keeps a text getty from %base-services."
               (sheng-internal-storage)
               (sheng-keyboard-auth-service))
         desktop-service
-        (if (memq desktop '(niri kde gnome))
+        (if (memq desktop '(niri umbriel kde gnome))
             (list (service power-profiles-daemon-service-type))
             '())
-        (if (eq? desktop 'niri)
+        (if (memq desktop '(niri umbriel))
+            (list (service udisks-service-type)
+                  (service gvfs-service-type
+                           (gvfs-configuration (gvfs luciole-gvfs))))
+            '())
+        (if (memq desktop '(niri umbriel))
             (list (extra-special-file
-                   "/etc/xdg/pcmanfm-qt/default/settings.conf"
-                   (plain-file "pcmanfm-qt-settings.conf"
-                               "[System]\nFallbackIconThemeName=Adwaita\n")))
+                   "/etc/xdg/mimeapps.list"
+                   (plain-file "sheng-mimeapps.list"
+                               "[Default Applications]\ninode/directory=dev.noctalia.luciole.desktop;\n")))
             '())
         (if (eq? desktop 'tty)
             '()

@@ -13,6 +13,8 @@ Both image workflows run on ARM64. Select the workflow that matches the target r
 
 Run the workflows from [GitHub Actions](https://github.com/Murkiness4095/Guix-sheng/actions). The manual default, `image=none`, exports a TTY update closure. Choose `image=tty` for initial device validation. Use the boot and root images from the same run. The dependency-update image disables automatic login so the device can be tested at the `login:` prompt. Manual builds still enable automatic login by default.
 
+Choose `image=niri` for niri with Luciole or `image=umbriel` for the Umbriel desktop. A successful manual image run publishes `sheng-single-images` or `sheng-dual-images` with the boot and root images, plus the corresponding signed closure artifact. [Noctalia desktop image names](noctalia.en.md)
+
 CI writes the build-time login settings to `images/settings.scm`. A password entered through workflow inputs is visible in run metadata.
 
 `channels.scm` pins Guix and Midnight. CI caches the Guix profile, the kernel, and system store closures separately. Guix recalculates store paths and can reuse matching items from an older cached closure.
@@ -34,4 +36,14 @@ Pull requests limited to Markdown documentation report both required checks as s
 
 ## Troubleshooting
 
-Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.md).
+Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.en.md).
+
+Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time disk generation, ext4 extraction, store registration and validation, and sparse conversion separately.
+
+Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. The Git checkout cache is restored only if the pinned Guix profile could not be imported. Temporary Ubuntu package index errors are retried before Guix installation.
+
+Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The packager writes zero-filled ext4 regions as sparse holes, and image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
+
+Guix and kernel updates share one proposal slot. The scheduled run checks Guix first and tries the kernel if no Guix candidate is available. When an automatic update merges, the workflow checks the other dependency against the current default branch. An open update PR keeps its slot and any manual fixes. Manual dispatch can select which dependency to check when the slot is free.
+
+Ordinary PRs run the explicit Greeter and peripheral package builds when the changed files affect them. Both required ARM64 checks and their system evaluation remain in place.

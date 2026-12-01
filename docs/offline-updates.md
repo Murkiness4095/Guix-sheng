@@ -1,5 +1,7 @@
 # 闭包更新与回退
 
+[English](offline-updates.en.md)
+
 已有 Guix 系统可以导入 CI 的签名闭包原地更新。保留现有数据和世代时，应选择与当前根分区匹配的闭包。刷写 sparse rootfs 会覆盖目标 ext4，连同其中的 `/var/guix`、系统世代和用户数据。
 
 用个人配置重配且只需跳过内核编译时，可先[导入独立内核闭包](kernel-update.md)。
@@ -40,4 +42,4 @@ sudo -i guix time-machine -C /绝对路径/Guix-config/channels.scm -- \
   system reconfigure /绝对路径/Guix-config/system.scm
 ```
 
-个人 Home 使用 `guix time-machine -C channels-home.scm -- home reconfigure home.scm`。系统闭包包含运行所需的 store 项，个人 Home 重新求值时仍可能需要构建输入。niri 系统预装 PCManFM-Qt 和 Qt Wayland 后端。个人 Home 配置可直接使用系统提供的文件管理器。
+个人 Home 使用 `guix time-machine -C channels-home.scm -- home reconfigure home.scm`。系统闭包包含运行所需的 store 项，个人 Home 重新求值时仍可能需要构建输入。niri 和 Umbriel 系统预装 Luciole，默认用它打开文件夹。个人 Home 配置可直接使用系统提供的文件管理器。

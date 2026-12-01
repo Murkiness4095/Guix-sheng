@@ -5,7 +5,7 @@ inputs:
     description: Image layout (single or dual)
     required: true
   variant:
-    description: Image variant name (tty, niri, kde, gnome)
+    description: Image variant name (tty, niri, umbriel, kde, gnome)
     required: true
 outputs:
   cache-hit:
@@ -19,8 +19,9 @@ runs:
       id: cache
       with:
         path: ${{ runner.temp }}/sheng-store
-        key: sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ inputs.layout }}-${{ hashFiles('channels.scm', 'images/base.scm', format('images/{0}-{1}.scm', inputs.layout, inputs.variant), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
+        key: sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', inputs.variant), format('images/dual-{0}.scm', inputs.variant), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
         restore-keys: |
+          sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ inputs.layout }}-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
           sheng-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
@@ -28,3 +29,18 @@ runs:
       if: steps.cache.outputs.cache-matched-key != ''
       shell: bash
       run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-store"
+    - name: Restore common store items from TTY
+      if: inputs.variant != 'tty' && steps.cache.outputs.cache-matched-key == ''
+      uses: actions/cache/restore@v4
+      id: base
+      with:
+        path: ${{ runner.temp }}/sheng-tty-store
+        key: sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-tty-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', 'tty'), format('images/dual-{0}.scm', 'tty'), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
+        restore-keys: |
+          sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-tty-
+          sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-${{ inputs.layout }}-
+          sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-
+    - name: Import the common store items
+      if: steps.base.outputs.cache-matched-key != ''
+      shell: bash
+      run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-tty-store"

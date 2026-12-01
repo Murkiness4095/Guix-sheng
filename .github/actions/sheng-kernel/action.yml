@@ -9,6 +9,7 @@ runs:
         path: ${{ runner.temp }}/sheng-kernel
         key: sheng-kernel-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('channels.scm', 'packages/kernel.scm', 'packages/kernel/**') }}
     - name: Import the kernel store closure
+      id: import
       if: steps.cache.outputs.cache-hit == 'true'
       shell: bash
       run: |
@@ -17,6 +18,8 @@ runs:
         if ! { sudo "$GUIX" archive --authorize < "$cache/signing.pub" &&
                zstd -dc "$cache/kernel.nar.zst" | "$GUIX" archive --import; }; then
           echo '::warning::Kernel cache import failed. Guix will build missing store items.'
+        else
+          echo 'restored=true' >> "$GITHUB_OUTPUT"
         fi
     - name: Build the shared kernel
       id: build
@@ -28,6 +31,7 @@ runs:
       shell: bash
       env:
         KERNEL: ${{ steps.build.outputs.kernel }}
+        KERNEL_RESTORED: ${{ steps.import.outputs.restored }}
       run: |
         set -euo pipefail
         cache="$RUNNER_TEMP/sheng-kernel"
@@ -37,8 +41,14 @@ runs:
           [[ "$path" == /gnu/store/* && -e "$path" ]]
         done
         sudo test -f /etc/guix/signing-key.sec || sudo "$GUIX" archive --generate-key
-        sudo cat /etc/guix/signing-key.pub > "$cache/signing.pub"
-        sudo "$GUIX" archive --export -r "${outputs[@]}" | zstd -f -T0 -o "$cache/kernel.nar.zst"
+        if [[ "$KERNEL_RESTORED" == true ]] &&
+           cmp -s "$cache/kernel-outputs.txt" <(printf '%s\n' "${outputs[@]}") &&
+           sudo cmp -s "$cache/signing.pub" /etc/guix/signing-key.pub; then
+          echo 'Reusing matching signed kernel archive'
+        else
+          sudo cat /etc/guix/signing-key.pub > "$cache/signing.pub"
+          sudo "$GUIX" archive --export -r "${outputs[@]}" | zstd -f -T0 -o "$cache/kernel.nar.zst"
+        fi
         printf '%s\n' "${outputs[@]}" > "$cache/kernel-outputs.txt"
         git rev-parse HEAD > "$cache/revision.txt"
         cp channels.scm "$cache/channels.scm"
@@ -46,6 +56,7 @@ runs:
     - uses: actions/upload-artifact@v4
       with:
         name: sheng-kernel-closure
+        compression-level: 0
         path: |
           ${{ runner.temp }}/sheng-kernel/kernel.nar.zst
           ${{ runner.temp }}/sheng-kernel/signing.pub
