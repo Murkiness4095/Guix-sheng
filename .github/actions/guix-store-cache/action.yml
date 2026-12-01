@@ -19,8 +19,9 @@ runs:
       id: cache
       with:
         path: ${{ runner.temp }}/sheng-store
-        key: sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', inputs.variant), format('images/dual-{0}.scm', inputs.variant), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
+        key: sheng-store-v4-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', inputs.variant), format('images/dual-{0}.scm', inputs.variant), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/sheng-bootmenu.sh', 'scripts/store-cache-export.sh') }}
         restore-keys: |
+          sheng-store-v4-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
           sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-${{ inputs.layout }}-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-${{ inputs.variant }}-
@@ -37,8 +38,9 @@ runs:
       id: base
       with:
         path: ${{ runner.temp }}/sheng-tty-store
-        key: sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-tty-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', 'tty'), format('images/dual-{0}.scm', 'tty'), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
+        key: sheng-store-v4-${{ runner.os }}-${{ runner.arch }}-tty-${{ hashFiles('channels.scm', 'images/base.scm', format('images/single-{0}.scm', 'tty'), format('images/dual-{0}.scm', 'tty'), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/sheng-bootmenu.sh', 'scripts/store-cache-export.sh') }}
         restore-keys: |
+          sheng-store-v4-${{ runner.os }}-${{ runner.arch }}-tty-
           sheng-store-v3-${{ runner.os }}-${{ runner.arch }}-tty-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-${{ inputs.layout }}-
           sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-

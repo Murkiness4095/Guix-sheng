@@ -12,6 +12,10 @@ on:
       release_build:
         type: boolean
         required: true
+      release_version:
+        type: string
+      release_revision:
+        type: string
       auto_login:
         type: boolean
       vendor_services:
@@ -55,6 +59,8 @@ jobs:
     needs: classify
     if: ${{ !cancelled() && needs.classify.outputs.docs-only != 'true' }}
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Install Guix and image tools
@@ -237,3 +243,22 @@ jobs:
             *.sparse.img
             failures.txt
             *.err
+
+  release-upload:
+    needs: images
+    if: inputs.release_build && inputs.release_version != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/upload-release-variant
+        with:
+          layout: dual
+          desktop: ${{ inputs.image }}
+          version: ${{ inputs.release_version }}
+          revision: ${{ inputs.release_revision }}
