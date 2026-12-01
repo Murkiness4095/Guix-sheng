@@ -40,7 +40,7 @@ fi
 start=${BASH_REMATCH[1]}
 size=${BASH_REMATCH[2]}
 dd if="$disk" of="$prefix.ext4" bs=4M skip="$start" count="$size" \
-  iflag=skip_bytes,count_bytes status=progress
+  iflag=skip_bytes,count_bytes conv=sparse status=progress
 echo "Ext4 extraction: $((SECONDS - phase_start)) s"
 phase_start=$SECONDS
 config=$(debugfs -R 'cat /boot/extlinux/extlinux.conf' "$prefix.ext4")

@@ -21,6 +21,7 @@ runs:
            zstd -dc "$cache/profile.nar.zst" | guix archive --import &&
            test -x "$profile/bin/guix"; then
           echo "GUIX=$profile/bin/guix" >> "$GITHUB_ENV"
+          echo "GUIX_PROFILE_CACHE_READY=true" >> "$GITHUB_ENV"
           echo 'restored=true' >> "$GITHUB_OUTPUT"
         else
           echo '::warning::Could not restore Guix profile closure. Falling back to guix pull.'
@@ -64,6 +65,7 @@ runs:
         sudo cat /etc/guix/signing-key.pub > "$cache/signing.pub"
         sudo "$installer_guix" archive --export -r "$profile" | zstd -T0 -o "$cache/profile.nar.zst"
         printf '%s\n' "$profile" > "$cache/profile"
+        echo "GUIX_PROFILE_CACHE_READY=true" >> "$GITHUB_ENV"
     - uses: actions/cache/save@v4
       if: steps.export.outcome == 'success'
       continue-on-error: true
