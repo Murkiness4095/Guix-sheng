@@ -7,6 +7,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 src=$1
 prefix=${2:-$(basename "$src" .scm)}
 # -L lets the image files use the repo's (packages ...) and (modules ...).
+phase_start=$SECONDS
 stdout=$(mktemp)
 trap 'rm -f -- "$stdout"' EXIT
 if ! "$GUIX" system image --fallback --verbosity=2 -L "$repo" "$src" \
@@ -23,6 +24,8 @@ if ! "$GUIX" system image --fallback --verbosity=2 -L "$repo" "$src" \
   done < <(grep "View build log at" "$prefix.err" | grep -oE "/var/log/guix/drvs/[[:alnum:]/_.-]+\.drv\.gz" | sort -u)
   exit 1
 fi
+echo "Guix disk generation: $((SECONDS - phase_start)) s"
+phase_start=$SECONDS
 disk=$(tail -n 1 "$stdout")
 test -f "$disk" || { echo "no disk image from guix: $disk" >&2; exit 1; }
 echo "disk image: $disk"
@@ -38,6 +41,8 @@ start=${BASH_REMATCH[1]}
 size=${BASH_REMATCH[2]}
 dd if="$disk" of="$prefix.ext4" bs=4M skip="$start" count="$size" \
   iflag=skip_bytes,count_bytes status=progress
+echo "Ext4 extraction: $((SECONDS - phase_start)) s"
+phase_start=$SECONDS
 config=$(debugfs -R 'cat /boot/extlinux/extlinux.conf' "$prefix.ext4")
 menu=$(debugfs -R 'cat /boot/sheng-bootmenu.env' "$prefix.ext4")
 grep -qx 'PROMPT 0' <<< "$config"
@@ -86,7 +91,10 @@ debugfs -w -R "write $database /var/guix/db/db.sqlite" "$prefix.ext4"
 debugfs -R "dump /var/guix/db/db.sqlite $database_dir/check.sqlite" "$prefix.ext4"
 cmp "$database" "$database_dir/check.sqlite"
 e2fsck -fn "$prefix.ext4"
+echo "Store registration and ext4 validation: $((SECONDS - phase_start)) s"
+phase_start=$SECONDS
 if command -v img2simg >/dev/null; then
   img2simg "$prefix.ext4" "$prefix.sparse.img"
 fi
+echo "Sparse conversion: $((SECONDS - phase_start)) s"
 ls -lh "$prefix".*

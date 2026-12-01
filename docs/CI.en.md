@@ -37,3 +37,5 @@ Pull requests limited to Markdown documentation report both required checks as s
 ## Troubleshooting
 
 Open the run linked from the PR and start with the first failing step. If the system closure built successfully, check image packaging and artifact upload. Build diagnostics appear in `sheng-*-system-build-diagnostics` when the closure fails. For device-side updates and rollback, see the [offline update guide](offline-updates.en.md).
+
+Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time disk generation, ext4 extraction, store registration and validation, and sparse conversion separately.

@@ -93,6 +93,11 @@ jobs:
             ~/.cache/guix
             ~/.config/guix
           key: guix-state-${{ hashFiles('channels.scm') }}
+      - uses: ./.github/actions/guix-store-cache
+        id: store
+        with:
+          layout: single
+          variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Check the greeter package used by the desktop service
         if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true') }}
         run: |
@@ -119,9 +124,22 @@ jobs:
       - name: Evaluate the standalone sheng sample
         if: ${{ github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true' }}
         run: '"$GUIX" system build -L . --dry-run examples/minimal/system.scm'
+      - name: Restore U-Boot boot.img
+        uses: actions/cache/restore@v4
+        id: boot
+        with:
+          path: sheng-boot.img
+          key: sheng-boot-v1-${{ runner.os }}-${{ runner.arch }}-single-${{ hashFiles('channels.scm', 'packages/u-boot.scm', 'packages/u-boot/**', 'packages/mkbootimg-v2.py', 'scripts/build-uboot.sh') }}
       - name: Build U-Boot boot.img
-        run: |
-          scripts/build-uboot.sh single
+        if: steps.boot.outputs.cache-hit != 'true'
+        run: scripts/build-uboot.sh single
+      - name: Save U-Boot boot.img
+        if: steps.boot.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: sheng-boot.img
+          key: ${{ steps.boot.outputs.cache-primary-key }}
       - name: Evaluate all images
         run: |
           set -o pipefail
@@ -134,11 +152,6 @@ jobs:
       - name: Build sheng firmware before the kernel
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel
-      - uses: ./.github/actions/guix-store-cache
-        id: store
-        with:
-          layout: single
-          variant: ${{ inputs.image != 'none' && inputs.image || 'tty' }}
       - name: Build peripheral packages
         if: ${{ github.event_name != 'workflow_dispatch' && env.DEPENDENCY_PR != 'true' }}
         run: |
@@ -185,6 +198,22 @@ jobs:
           name: sheng-single-system-build-diagnostics
           path: diagnostics/
           retention-days: 7
+      - name: Export built store closure
+        id: store-export
+        if: ${{ !cancelled() && steps.system-closure.outcome == 'success' && steps.store.outputs.cache-hit != 'true' && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          system=$(tail -n 1 ci-system.path)
+          scripts/store-cache-export.sh "$RUNNER_TEMP/sheng-store" "$system"
+          printf '%s\n' "$system" > "$RUNNER_TEMP/sheng-store/system.path"
+      - name: Save built store closure
+        if: ${{ !cancelled() && steps.store-export.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/sheng-store
+          key: ${{ steps.store.outputs.cache-primary-key }}
       - name: Build all single-system images
         if: ${{ (env.DEPENDENCY_PR == 'true' || (github.event_name == 'workflow_dispatch' && inputs.image != 'none')) }}
         run: |
@@ -201,26 +230,6 @@ jobs:
         run: |
           test -s sheng-boot.img
           test -s single-tty.sparse.img
-      - name: Export built store closure
-        id: store-export
-        if: ${{ !cancelled() && steps.system-closure.outcome == 'success' && steps.store.outputs.cache-hit != 'true' && github.event_name != 'pull_request' }}
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          systems=("$(tail -n 1 ci-system.path)")
-          for img in $IMAGES; do
-            if [[ -s "$img.system" ]]; then systems+=("$(cat "$img.system")"); fi
-          done
-          scripts/store-cache-export.sh "$RUNNER_TEMP/sheng-store" "${systems[@]}"
-        env:
-          IMAGES: ${{ inputs.image && format('single-{0}', inputs.image) || 'single-tty' }}
-      - name: Save built store closure
-        if: ${{ !cancelled() && steps.store-export.outcome == 'success' }}
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/sheng-store
-          key: ${{ steps.store.outputs.cache-primary-key }}
       - name: Export store closures
         run: |
           set -euo pipefail
@@ -229,7 +238,14 @@ jobs:
           for img in $IMAGES; do
             system=$(tail -n 1 ci-system.path)
             if [[ -s "$img.system" ]]; then system=$(cat "$img.system"); fi
-            scripts/export-closure.sh "$system" "closures/$img.nar.zst" > "closures/$img.system"
+            cache="$RUNNER_TEMP/sheng-store"
+            if [[ "${{ steps.store-export.outcome }}" == success &&
+                  "$system" == "$(cat "$cache/system.path")" ]]; then
+              cp --reflink=auto "$cache/store.nar.zst" "closures/$img.nar.zst"
+              printf '%s\n' "$system" > "closures/$img.system"
+            else
+              scripts/export-closure.sh "$system" "closures/$img.nar.zst" > "closures/$img.system"
+            fi
           done
           profile=$(dirname "$(dirname "$GUIX")")
           test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
@@ -244,6 +260,7 @@ jobs:
         with:
           name: sheng-single-closures
           path: closures/
+          compression-level: 0
           retention-days: 30
       - uses: actions/upload-artifact@v4
         if: ${{ always() && (env.DEPENDENCY_PR == 'true' || (github.event_name == 'workflow_dispatch' && inputs.image != 'none')) }}

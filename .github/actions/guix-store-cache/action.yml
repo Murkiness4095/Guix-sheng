@@ -28,3 +28,17 @@ runs:
       if: steps.cache.outputs.cache-matched-key != ''
       shell: bash
       run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-store"
+    - name: Restore common store items from TTY
+      if: inputs.variant != 'tty' && steps.cache.outputs.cache-matched-key == ''
+      uses: actions/cache/restore@v4
+      id: base
+      with:
+        path: ${{ runner.temp }}/sheng-tty-store
+        key: sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-${{ inputs.layout }}-${{ hashFiles('channels.scm', 'images/base.scm', format('images/{0}-tty.scm', inputs.layout), 'packages/**', 'modules/**', 'services/**', 'sheng/**', 'scripts/**') }}
+        restore-keys: |
+          sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-${{ inputs.layout }}-
+          sheng-store-v2-${{ runner.os }}-${{ runner.arch }}-tty-
+    - name: Import the common store items
+      if: steps.base.outputs.cache-matched-key != ''
+      shell: bash
+      run: scripts/store-cache-import.sh "$RUNNER_TEMP/sheng-tty-store"
