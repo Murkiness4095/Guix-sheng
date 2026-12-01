@@ -52,6 +52,6 @@ Guix 和内核更新共用一个候选名额。定时任务先检查 Guix，没�
 
 ## 内核 Release
 
-`main` 的板级内核版本变化时触发 **Publish kernel release**。同一提交构建两种布局的 TTY、niri、Umbriel、KDE 和 GNOME，默认开启自动登录。十套构建及产物校验通过后，才发布 `sheng-<version>-r1`。十组归档并行校验并上传。可在 Release 的 **Assets** 直接下载单系统 `flash-userdata-*.zip`、双系统 `flash-linux-*.zip`、签名更新闭包 `closure-*.zip`、独立内核闭包和 `SHA256SUMS`。超过 GitHub 单附件上限的 ZIP 分卷上传。桌面与配置更新继续通过 Actions 产物交付。
+`main` 的板级内核版本变化时触发 **Publish kernel release**。同一提交构建两种布局的 TTY、niri、Umbriel、KDE 和 GNOME，默认开启自动登录。十套构建及产物校验通过后，才发布 `sheng-<version>-r1`。每套构建通过后立即校验并上传到草稿，上传和其余镜像构建可以并行。可在 Release 的 **Assets** 直接下载单系统 `flash-userdata-*.zip`、双系统 `flash-linux-*.zip`、签名更新闭包 `closure-*.zip`、独立内核闭包和 `SHA256SUMS`。超过 GitHub 单附件上限的 ZIP 分卷上传。桌面与配置更新继续通过 Actions 产物交付。
 
 同一内核需要重发镜像时，可在 `main` 手动运行 **Publish kernel release**，填写尚未使用的 `release_revision`（从 `2` 开始）。新版使用独立标签并重新构建十套镜像。
