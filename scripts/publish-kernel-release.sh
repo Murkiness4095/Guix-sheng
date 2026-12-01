@@ -2,11 +2,13 @@
 set -euo pipefail
 
 version=${RELEASE_VERSION:?}
+release_revision=${RELEASE_REVISION:?}
 revision=${GITHUB_SHA:?}
 run=${GITHUB_RUN_ID:?}
 export GH_REPO=${GITHUB_REPOSITORY:?}
 [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
-tag="sheng-$version-r1"
+[[ "$release_revision" =~ ^[1-9][0-9]*$ ]]
+tag="sheng-$version-r$release_revision"
 stage=$(mktemp -d "${RUNNER_TEMP:-/tmp}/sheng-release.XXXXXX")
 trap 'rm -r -- "$stage"' EXIT
 
@@ -53,7 +55,8 @@ unzip flash-linux-gnome.zip
 [Device validation]($url/blob/$revision/docs/HANDOVER.md)
 NOTES
     gh release create "$tag" --draft --target "$revision" \
-      --title "Guix-sheng · Linux $version-sheng" --notes-file "$stage/notes.md"
+      --title "Guix-sheng · Linux $version-sheng · r$release_revision" \
+      --notes-file "$stage/notes.md"
   fi
 
   echo "upload=true" >> "$GITHUB_OUTPUT"

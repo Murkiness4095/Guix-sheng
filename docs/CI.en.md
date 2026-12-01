@@ -51,3 +51,5 @@ Ordinary PRs run the explicit Greeter and peripheral package builds when the cha
 ## Kernel releases
 
 A push to `main` that changes the board kernel version starts **Publish kernel release**. The workflow builds TTY, niri, Umbriel, KDE and GNOME for both layouts at the same commit with automatic login enabled. It publishes `sheng-<version>-r1` after all ten builds and asset checks pass. Ten jobs verify and upload the archives in parallel. Download single-system `flash-userdata-*.zip`, dual-system `flash-linux-*.zip`, signed `closure-*.zip` bundles, the standalone kernel closure, and `SHA256SUMS` directly from the release **Assets**. ZIPs that exceed GitHub's single-asset size limit are split. Desktop and configuration updates continue through Actions artifacts.
+
+To publish updated images for the same kernel, run **Publish kernel release** on `main` with an unused `release_revision` starting at `2`. The workflow builds all ten layouts and profiles and publishes them under a separate tag.
