@@ -49,4 +49,4 @@ fastboot reboot
 运行 `sudo reboot`，在 U-Boot 菜单选择 `Reboot to fastboot (bootloader)`。
 装有新系统世代时，可用 `sudo sheng-reboot bootloader` 从 Guix 直接进入 ABL fastboot。
 `sudo sheng-reboot recovery` 请求进入 recovery，需要设备上有可启动的 recovery。
-两个命令都会先检查驱动，再通过 Shepherd 正常停止服务。实机验证待完成。
+两个命令都会先检查驱动，再通过 Shepherd 正常停止服务。两个目标均已在单系统 TTY 实机验证。

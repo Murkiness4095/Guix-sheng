@@ -104,3 +104,9 @@ niri 的默认目录处理器改为 Luciole，新增单、双系统 Umbriel 镜�
 ## 2026-12-02 单系统 TTY 实机验收
 
 用户刷入 [7.3.6-r1 单系统 TTY](https://github.com/Murkiness4095/Guix-sheng/releases/tag/sheng-7.3.6-r1) 的 `flash-userdata-tty.zip`，在平板输入用户名和密码后成功登录。配对的 `sheng-boot.img` 和 `single-tty.sparse.img` 来自 [CI #46652934463](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46652934463)。单系统 TTY 手动登录验收完成。后续内核 Release 的单系统和双系统构建均开启自动登录。
+
+## 2026-12-02 重启目标实机验收
+
+[单系统 TTY CI #46702286073](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46702286073) 构建通过，同轮产出 [签名闭包](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46702286073/artifacts/15515334008) 和 [配对镜像](https://github.com/Murkiness4095/Guix-sheng/actions/runs/46702286073/artifacts/15515229080)。通过 USB 串口传入并校验、导入闭包。现有 Guix 的引导模块发现仍报 `sheng-extlinux: no such bootloader`，本次按相同根分区和内核设置新增第 2 世代启动项，保留第 1 世代作为回退。
+
+实机启动闭包中的第 2 世代后，`sudo sheng-reboot bootloader` 进入 ABL fastboot，主机查询返回 `product: sheng` 和 `is-userspace: no`，并通过 `fastboot reboot` 返回 Guix。随后 `sudo sheng-reboot recovery` 进入 recovery，`adb devices -l` 显示状态 `recovery` 和设备 `sheng`。单、双系统的 TTY、niri、Umbriel、KDE、GNOME 共用此服务。
