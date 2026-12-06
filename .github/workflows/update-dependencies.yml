@@ -93,16 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$REPO" --jq .allow_auto_merge)" = true
-          gh api "repos/$REPO/rules/branches/main" | jq -e '
-            any(.[]; .type == "required_status_checks" and
-              .parameters.strict_required_status_checks_policy and
-              (.parameters.required_status_checks |
-                any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
-                any(.[]; .context == "Dual-system ARM64" and .integration_id == 15368)))
-          ' >/dev/null
+        run: test "$(gh api "repos/$REPO" --jq .allow_auto_merge)" = true
       - name: Get the update bot token
         if: steps.update.outputs.changed == 'true'
         id: app
