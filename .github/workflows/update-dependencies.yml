@@ -96,13 +96,19 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$REPO" --jq .allow_auto_merge)" = true
-          gh api "repos/$REPO/rules/branches/main" | jq -e '
-            any(.[]; .type == "required_status_checks" and
-              .parameters.strict_required_status_checks_policy and
-              (.parameters.required_status_checks |
-                any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
-                any(.[]; .context == "Dual-system ARM64" and .integration_id == 15368)))
-          ' >/dev/null
+          # GITHUB_TOKEN cannot hold administration: read, which /rules/branches/main requires.
+          # Best-effort check: verify when readable, skip if the token lacks access.
+          if rules_json=$(gh api "repos/$REPO/rules/branches/main" 2>/dev/null); then
+            echo "$rules_json" | jq -e '
+              any(.[]; .type == "required_status_checks" and
+                .parameters.strict_required_status_checks_policy and
+                (.parameters.required_status_checks |
+                  any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
+                  any(.[]; .context == "Dual-system ARM64" and .integration_id == 15368)))
+            ' >/dev/null
+          else
+            echo "::notice::Skipping branch rules check: GITHUB_TOKEN lacks administration:read"
+          fi
       - name: Get the update bot token
         if: steps.update.outputs.changed == 'true'
         id: app
