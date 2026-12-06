@@ -35,10 +35,6 @@ jobs:
       group: update-dependencies-proposal
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    permissions:
-      contents: read
-      pull-requests: read
-      administration: read
     steps:
       - uses: actions/checkout@v4
         with:
