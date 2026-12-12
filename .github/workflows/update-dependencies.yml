@@ -88,12 +88,6 @@ jobs:
             cat "$RUNNER_TEMP/update-summary"
             echo 'UPDATE_SUMMARY'
           } >> "$GITHUB_OUTPUT"
-      - name: Verify native merge requirements
-        if: steps.update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: test "$(gh api "repos/$REPO" --jq .allow_auto_merge)" = true
       - name: Get the update bot token
         if: steps.update.outputs.changed == 'true'
         id: app
@@ -103,6 +97,29 @@ jobs:
           private-key: ${{ secrets.SHENG_UPDATE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+      - name: Verify native merge requirements
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          allow_auto_merge=$(gh api "repos/$REPO" --jq .allow_auto_merge)
+          if [[ "$allow_auto_merge" != true ]]; then
+            echo "::error::Auto-merge is disabled for $REPO (allow_auto_merge=$allow_auto_merge). Enable it under Settings > General > Pull requests."
+            exit 1
+          fi
+          rules=$(gh api "repos/$REPO/rules/branches/main")
+          if ! jq -e '
+            any(.[]; .type == "required_status_checks" and
+              .parameters.strict_required_status_checks_policy and
+              (.parameters.required_status_checks |
+                any(.[]; .context == "Single-system ARM64" and .integration_id == 15368) and
+                any(.[]; .context == "Dual-system ARM64" and .integration_id == 15368)))
+          ' <<< "$rules" >/dev/null; then
+            echo "::error::The main ruleset must require both ARM64 checks with strict policy."
+            exit 1
+          fi
       - name: Create or update the PR
         if: steps.update.outputs.changed == 'true'
         id: pr
