@@ -48,6 +48,8 @@ App 仅授权本仓库，具有 Contents 和 Pull requests 写入权限。
 
 Guix 和内核更新共用一个候选名额。定时任务先检查 Guix，没有候选再检查内核。自动更新 PR 合并后，工作流从最新默认分支检查另一项。已有更新 PR 时保留其候选及手工修正。名额空闲时，手动触发可指定要检查的依赖。
 
+公共仓库的 `pull_request_target` 自 2026-12-02 起默认被 GitHub 阻止。仓库的 Actions event policy 仅对 `update-dependencies.yml` 放行 `push`、`schedule`、`workflow_dispatch` 和 `pull_request_target`；删除该策略会让合并更新 PR 后的运行在启动阶段失败。
+
 普通 PR 按改动范围运行 Greeter 和外设包的专项构建。两项必需的 ARM64 检查及系统求值继续执行。
 
 ## 内核 Release

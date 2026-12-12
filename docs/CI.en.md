@@ -46,6 +46,8 @@ Manual image runs evaluate their selected system through the actual build. Push 
 
 Guix and kernel updates share one proposal slot. The scheduled run checks Guix first and tries the kernel if no Guix candidate is available. When an automatic update merges, the workflow checks the other dependency against the current default branch. An open update PR keeps its slot and any manual fixes. Manual dispatch can select which dependency to check when the slot is free.
 
+GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02. The repository Actions event policy allows `push`, `schedule`, `workflow_dispatch`, and `pull_request_target` only for `update-dependencies.yml`; removing it makes post-merge runs fail at startup.
+
 Ordinary PRs run the explicit Greeter and peripheral package builds when the changed files affect them. Both required ARM64 checks and their system evaluation remain in place.
 
 ## Kernel releases
