@@ -5,7 +5,7 @@
 (list (channel
         (name 'guix)
         (url "https://codeberg.org/guix/guix.git")
-        (commit "c7e4b9cd3ae11bcbe359ea4326f377a82d00d500")
+        (commit "f511dbeb4e66aedffe9e95363bf420bae0ece109")
         (introduction
          (make-channel-introduction
           "9edb3f66fd807b096b48283debdcddccfea34bad"
