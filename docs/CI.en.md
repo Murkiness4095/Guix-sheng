@@ -40,7 +40,7 @@ Open the run linked from the PR and start with the first failing step. If the sy
 
 Image jobs restore their store cache before the desktop checks. A desktop cache miss can fall back to the TTY store closure for common items. The boot image has its own cache per layout. The signed system cache is saved before image packaging and reused as the update archive when the boot system path matches. Image logs time root filesystem generation, store registration and validation, and sparse conversion separately.
 
-Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. If the pinned Guix profile cache is missing, the job tries the signed profile from the latest release with a matching channel lock. The Git checkout cache and guix pull are used if neither source can be imported. Temporary Ubuntu package index errors are retried before Guix installation.
+Single- and dual-system builds now share one system cache per desktop variant. niri and Umbriel also share an archive of their common Noctalia packages. If the pinned Guix profile cannot be restored, the job restores the Git checkout cache and runs guix pull with the channel lock. Temporary Ubuntu package index errors are retried before Guix installation.
 
 Manual image runs evaluate their selected system through the actual build. Push and PR runs retain image dry-run checks. The built-in images build Guix’s ext4 partition directly. The packager falls back to extracting the ext4 partition from a disk image if it cannot identify the partition derivation. Image uploads use ZIP level 1. Kernel and Guix profile archives can be reused when the cached outputs and signing key match.
 
@@ -49,9 +49,3 @@ Guix and kernel updates share one proposal slot. The scheduled run checks Guix f
 GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02. The repository Actions event policy allows `push`, `schedule`, `workflow_dispatch`, and `pull_request_target` only for `update-dependencies.yml`; removing it makes post-merge runs fail at startup.
 
 Ordinary PRs run the explicit Greeter and peripheral package builds when the changed files affect them. Both required ARM64 checks and their system evaluation remain in place.
-
-## Kernel releases
-
-A push to `main` that changes the board kernel version starts **Publish kernel release**. The workflow builds TTY, niri, Umbriel, KDE and GNOME for both layouts at the same commit with automatic login enabled. It publishes `sheng-<version>-r1` after all ten builds and asset checks pass. Each image build starts verification and draft uploads as soon as it succeeds, overlapping uploads with the remaining builds. Download single-system `flash-userdata-*.zip`, dual-system `flash-linux-*.zip`, signed `closure-*.zip` bundles, the standalone kernel closure, one `sheng-guix-profile.zip` per release, and `SHA256SUMS` directly from the release **Assets**. ZIPs that exceed GitHub's single-asset size limit are split. Desktop and configuration updates continue through Actions artifacts.
-
-To publish updated images for the same kernel, run **Publish kernel release** on `main` with an unused `release_revision` starting at `2`. The workflow builds all ten layouts and profiles and publishes them under a separate tag.

@@ -4,27 +4,6 @@ on:
     branches: [main]
     paths: ["images/**", "sheng/**", "packages/**", "modules/**", "services/**", ".guix-channel", "scripts/**", "channels.scm", ".github/actions/guix-store-cache/**", ".github/actions/noctalia-store-cache/**", ".github/actions/guix-pull/**", ".github/actions/sheng-kernel/**", ".github/workflows/build-dual.yml"]
   pull_request:
-  workflow_call:
-    inputs:
-      image:
-        type: string
-        required: true
-      release_build:
-        type: boolean
-        required: true
-      release_version:
-        type: string
-      release_revision:
-        type: string
-      auto_login:
-        type: boolean
-      vendor_services:
-        type: boolean
-        default: true
-      desktop_username:
-        type: string
-      desktop_password:
-        type: string
   workflow_dispatch:
     inputs:
       image:
@@ -84,8 +63,8 @@ jobs:
       - name: Write build-time identity settings
         env:
           UNAME: ${{ inputs.desktop_username }}
-          VENDOR_SERVICES: ${{ (github.event_name != 'workflow_dispatch' && !inputs.release_build) || inputs.vendor_services }}
-          AUTO_LOGIN: ${{ (github.event_name != 'workflow_dispatch' && !inputs.release_build) || inputs.auto_login }}
+          VENDOR_SERVICES: ${{ github.event_name != 'workflow_dispatch' || inputs.vendor_services }}
+          AUTO_LOGIN: ${{ github.event_name != 'workflow_dispatch' || inputs.auto_login }}
           UPASS: ${{ inputs.desktop_password }}
         run: |
           uname=${UNAME:-sheng}; pass=${UPASS:-sheng}
@@ -106,7 +85,7 @@ jobs:
       - uses: ./.github/actions/noctalia-store-cache
         if: ${{ (inputs.image == 'niri' || inputs.image == 'umbriel') && steps.store.outputs.cache-hit != 'true' }}
       - name: Check the greeter package used by the desktop service
-        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || (github.event_name == 'push' && !inputs.release_build) || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true') }}
+        if: ${{ inputs.image == 'niri' || inputs.image == 'umbriel' || github.event_name == 'push' || (github.event_name == 'pull_request' && needs.classify.outputs.greeter-changed == 'true') }}
         env:
           IMAGE: ${{ inputs.image }}
         run: |
@@ -131,7 +110,7 @@ jobs:
           path: sheng-boot-dual.img
           key: ${{ steps.boot.outputs.cache-primary-key }}
       - name: Evaluate all images
-        if: github.event_name != 'workflow_dispatch' && !inputs.release_build
+        if: github.event_name != 'workflow_dispatch'
         run: |
           set -o pipefail
           for img in $(echo "$IMAGES"); do
@@ -143,9 +122,6 @@ jobs:
       - name: Build sheng firmware before the kernel
         run: '"$GUIX" build -L . -e "(@ (packages firmware) sheng-firmware)"'
       - uses: ./.github/actions/sheng-kernel
-        with:
-          upload: ${{ (!inputs.release_build) && 'true' || 'false' }}
-          artifact-name: ${{ inputs.release_build && format('sheng-kernel-closure-dual-{0}', inputs.image) || 'sheng-kernel-closure' }}
       - name: Build system closure
         id: system-closure
         env:
@@ -171,7 +147,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ failure() && steps.system-closure.outcome == 'failure' }}
         with:
-          name: sheng-dual-system-build-diagnostics${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
+          name: sheng-dual-system-build-diagnostics
           path: diagnostics/
           retention-days: 7
       - name: Export built store closure
@@ -191,7 +167,7 @@ jobs:
           path: ${{ runner.temp }}/sheng-store
           key: ${{ steps.store.outputs.cache-primary-key }}
       - name: Build all dual-system images
-        if: ${{ (github.event_name == 'workflow_dispatch' || inputs.release_build) && inputs.image != 'none' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
         run: |
           set -e
           for img in $IMAGES; do
@@ -218,50 +194,28 @@ jobs:
               scripts/export-closure.sh "$system" "closures/$img.nar.zst" > "closures/$img.system"
             fi
           done
-          if [[ "$RELEASE_BUILD" != true ]]; then
-            profile=$(dirname "$(dirname "$GUIX")")
-            test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
-            bash scripts/export-ci-guix-profile.sh "$profile" "closures/guix-$(basename "$profile").nar.zst"
-          fi
+          profile=$(dirname "$(dirname "$GUIX")")
+          test -d "$profile" || { echo "no Guix profile at $profile" >&2; exit 1; }
+          bash scripts/export-ci-guix-profile.sh "$profile" "closures/guix-$(basename "$profile").nar.zst"
           sudo cat /etc/guix/signing-key.pub > closures/signing-key.pub
           (cd closures && sha256sum ./*.nar.zst > SHA256SUMS)
           ls -lh closures
         env:
-          RELEASE_BUILD: ${{ inputs.release_build }}
           IMAGES: ${{ inputs.image && format('dual-{0}', inputs.image) || 'dual-tty' }}
       - uses: actions/upload-artifact@v4
         if: ${{ success() }}
         with:
-          name: sheng-dual-closures${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
+          name: sheng-dual-closures
           path: closures/
           compression-level: 0
           retention-days: 30
       - uses: actions/upload-artifact@v4
-        if: ${{ always() && (github.event_name == 'workflow_dispatch' || inputs.release_build) && inputs.image != 'none' }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.image != 'none' }}
         with:
-          name: sheng-dual-images${{ inputs.release_build && format('-{0}', inputs.image) || '' }}
+          name: sheng-dual-images
           compression-level: 1
           path: |
             sheng-boot-dual.img
             *.sparse.img
             failures.txt
             *.err
-
-  release-upload:
-    needs: images
-    if: inputs.release_build && inputs.release_version != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/upload-release-variant
-        with:
-          layout: dual
-          desktop: ${{ inputs.image }}
-          version: ${{ inputs.release_version }}
-          revision: ${{ inputs.release_revision }}
